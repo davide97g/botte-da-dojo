@@ -805,7 +805,7 @@ function panel(g: CanvasRenderingContext2D, w: World, f: Fighter, x: number, rig
   g.drawImage(portrait(f), px + 5.4, 9.4, 27.2, 27.2);
   g.restore();
   const col = f.pad === 1 ? "#7fdcff" : f.pad === 0 ? "#ffd23f" : "#ff9aac";
-  txt(g, f.pad < 0 && narrow ? `${f.def.name} CPU` : f.def.name, px + 38, 8, col, 7);
+  txt(g, f.pad < 0 && narrow ? `${f.def.name} CPU` : f.def.name, px + 38, 7, col, 8);
   const lowHp = f.hp / f.maxHp < 0.25 && w.frame % 30 < 15;
   bar(g, px + 38, 20, bw, 6, f.hp / f.maxHp, f.hpTrail / f.maxHp, lowHp ? "#ffb0c0" : "#ff4f72", "#5a1d33");
   if (f.maxMp) {
@@ -846,25 +846,26 @@ export function drawHud(g: CanvasRenderingContext2D, w: World, best: number, tou
     g.roundRect(cx - 50, top - 2, 100, ps[1] ? 32 : 46, 9);
     g.fillStyle = "rgba(46,29,44,0.6)";
     g.fill();
-    txt(g, `ONDATA ${w.wave}`, cx, top, "#ffd23f", 7, "center");
+    txt(g, `ONDATA ${w.wave}`, cx, top, "#ffd23f", 8, "center");
     txt(g, String(w.score).padStart(6, "0"), cx, top + 10, "#ffffff", 8, "center");
-    if (!ps[1]) txt(g, `REC ${best}`, cx, top + 22, "#d8c8e8", 6, "center");
+    if (!ps[1]) txt(g, `REC ${best}`, cx, top + 22, "#d8c8e8", 7, "center");
     const left = w.queue.length + w.fighters.filter((f) => f.team === 1 && f.alive).length;
-    if (left && !w.waveGap) txt(g, `NEMICI ${left}`, cx, top + (ps[1] ? 21 : 32), "#ff9aac", 6, "center");
+    if (left && !w.waveGap) txt(g, `NEMICI ${left}`, cx, top + (ps[1] ? 21 : 32), "#ff9aac", 7, "center");
     // promemoria delle speciali nei primi secondi
     if (w.wave === 1 && w.frame < 60 * 12 && ps[0]) {
       const p = ps[0];
       const vis = w.frame > 60 * 10 ? w.frame % 8 < 4 : true;
       if (vis) {
         const n = p.def.specials.length;
+        const bx = touch ? W / 2 - 78 : 4;
         g.beginPath();
-        g.roundRect(4, H - 10 - n * 13 - 14, 150, n * 13 + 18, 8);
+        g.roundRect(bx, H - 10 - n * 13 - 14, 156, n * 13 + 18, 8);
         g.fillStyle = "rgba(46,29,44,0.62)";
         g.fill();
-        txt(g, touch ? "SPECIALI (o trascina A/S)" : "SPECIALI (D = Ctrl o L)", 10, H - 10 - n * 13 - 10, "#ffd23f", 5.5);
+        txt(g, touch ? "SPECIALI (o trascina A/S)" : "SPECIALI (D = Ctrl o L)", bx + 6, H - 10 - n * 13 - 10, "#ffd23f", 6);
         p.def.specials.forEach((sp, i) => {
           const y = H - 10 - (n - i) * 13 + 2;
-          let x = 10;
+          let x = bx + 6;
           for (const key of SEQ_LABEL[sp.seq]) {
             keyChip(g, key, x, y, 10);
             x += 12;

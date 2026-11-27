@@ -672,7 +672,7 @@ export class World {
       if (m.heal) {
         const h = Math.min(m.heal, f.maxHp - f.hp);
         f.hp += h;
-        this.text(f.x, this.sy(f) - 54, `+${Math.round(h)}`, "#7dff9a", 10, 60);
+        if (h >= 1) this.text(f.x, this.sy(f) - 54, `+${Math.round(h)}`, "#7dff9a", 10, 60);
       }
       if (m.statue) this.poof(f.x, this.sy(f) - 20, 14);
       if (m.counter) this.parts.push({ x: f.x, sy: this.sy(f) - 24 * f.scale, vx: 0, vy: 0, g: 0, life: m.counter[1] - m.counter[0], max: m.counter[1] - m.counter[0], col: "#bfe6ff", size: 22, kind: "aura" });
@@ -916,7 +916,7 @@ export class World {
     this.parts.push({ x: cx, sy, vx: 0, vy: 0, g: 0, life: 8, max: 8, col: heavy ? "#fff3a0" : "#ffffff", size: heavy ? 15 : 10, kind: "impact", rot: rnd() * 3 });
     this.burst(cx, sy, heavy ? 12 : 7, heavy ? "#fff3a0" : "#ffffff", heavy ? 3.2 : 2.2, "spark");
     if (heavy) this.burst(cx, sy, 4, pick(PETALS), 2, "petal");
-    if (heavy && rnd() < 0.7) this.text(cx, sy - 14, pick(ONOMA), pick(["#ffd23f", "#ff6b8a", "#7fdcff", "#ffffff"]), 10, 34);
+    if (heavy && rnd() < 0.7 && !this.texts.some((x) => x.max === 34 && x.life > 18 && Math.abs(x.x - cx) < 50)) this.text(cx, sy - 14, pick(ONOMA), pick(["#ffd23f", "#ff6b8a", "#7fdcff", "#ffffff"]), 10, 34);
     if (att && att.pad >= 0) this.scoreHit(att, dmg);
     else if (att && this.mode === "sfida") this.scoreHit(att, dmg);
     if (t.hp <= 0 && !t.boss) {
@@ -1029,7 +1029,7 @@ export class World {
         const spots = tg.map((t) => [t.x, t.z]);
         while (spots.length < 3) spots.push([f.x + dir * (50 + spots.length * 45), clamp(f.z + rint(-20, 20), 0, ZMAX)]);
         spots.forEach(([x, z], i) => this.projs.push(mkProj("bolt", x, 0, z, 0, 0, 0, team, f, hb(16, 1.4, 6, { fall: true, heavy: true }), { delay: 6 + i * 9, life: 18, r: 22, dz: 18, area: true, pierce: true })));
-        for (let i = 0; i < 3; i++) this.text(f.x + (i - 1) * 16, this.sy(f) - 50 - i * 6, "DON!", "#ffd23f", 8, 30);
+        this.text(f.x, this.sy(f) - 50 * f.scale, "DON DON!", "#ffd23f", 8, 34);
         break;
       }
       case "stoneBurst":

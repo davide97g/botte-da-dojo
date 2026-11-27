@@ -292,6 +292,7 @@ async function gameOver() {
     best = score;
     saveNum("best", best);
   }
+  world.banner = null;
   $("over-title").textContent = "K.O.";
   $("over-sub").textContent = `Caduto all'ondata ${world.wave}`;
   $("final").textContent = String(score);
@@ -314,6 +315,7 @@ function matchOver() {
   if (state !== "play") return;
   state = "over";
   const w = world.fighters[world.winner];
+  world.banner = null;
   $("over-title").textContent = w ? `VINCE ${w.def.name}!` : "PAREGGIO";
   $("over-sub").textContent = w ? (w.pad < 0 ? "La CPU ti ha battuto." : two ? `Giocatore ${w.pad + 1}, offri tu il tè.` : "Il dojo è salvo.") : " ";
   $("final").textContent = `${world.wins[0]} - ${world.wins[1]}`;
@@ -606,7 +608,37 @@ function coverScene() {
   demo = true;
   still = true;
 }
+// vetrina delle speciali per i test: eroe al centro, due briganti fermi davanti, mossa avanzata di n frame
+function showcase(hero: number, move: string, n: number) {
+  const w = new World("sagra", [HEROES[hero]], false);
+  w.banner = null;
+  w.queue = [];
+  w.camX = 260;
+  const h = w.fighters[0];
+  h.x = 260 + 170;
+  h.z = 60;
+  h.pad = -1;
+  for (const [dx, dz] of [
+    [55, 60],
+    [120, 70],
+  ]) {
+    const e = new Fighter(ENEMIES.brigante, 1, -1, h.x + dx, dz);
+    e.face = -1;
+    e.hp = e.maxHp = 9999;
+    w.fighters.push(e);
+  }
+  w.aiCtrl = () => ({ x: 0, z: 0, a: false, j: false, d: false, aP: false, jP: false, dP: false, run: false, special: null });
+  w.updateWaves = () => {};
+  const sp = HEROES[hero].specials.find((x) => x.move === move);
+  if (sp) h.specShow = { seq: sp.seq, dirX: 1, t: 60 };
+  w.startMove(h, move);
+  for (let i = 0; i < n; i++) w.step((f) => w.aiCtrl(f));
+  world = w;
+  demo = true;
+  still = true;
+}
 Object.assign(window, {
+  dojoShow: showcase,
   dojoCover: coverScene,
   dojoPads: () => pads,
   dojo: () => world,
