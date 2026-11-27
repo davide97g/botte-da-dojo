@@ -108,12 +108,12 @@ function drawProj(g: CanvasRenderingContext2D, p: Proj, cx: number, t: number) {
       break;
     case "wave":
       for (let i = 0; i < 3; i++) {
-        const h = 7 + i * 4 + Math.sin((p.age + i * 3) * 0.5) * 2;
+        const h = 10 + i * 5 + Math.sin((p.age + i * 3) * 0.5) * 2;
         const ax = x - dir * i * 5;
         g.fillStyle = i === 0 ? "#ffd23f" : i === 1 ? "#ff8af0" : "#7fdcff";
         for (let k = -h; k <= h; k++) {
           const bx = ax + dir * Math.round(Math.sqrt(Math.max(0, h * h - k * k)) * 0.45);
-          g.fillRect(bx, y + k, 2, 1);
+          g.fillRect(bx, y + k, 3, 1);
         }
       }
       break;
@@ -250,16 +250,32 @@ export function drawWorld(g: CanvasRenderingContext2D, w: World) {
     const x = Math.round(p.x - cx);
     const y = Math.round(p.sy);
     const k = p.life / p.max;
-    if (p.kind === "spark") {
+    if (p.kind === "impact") {
+      // stella d'impatto: due croci che si stringono
+      const r = Math.round(p.size * (0.4 + 0.6 * k));
+      g.fillStyle = p.col;
+      g.fillRect(x - r, y - 1, r * 2, 2);
+      g.fillRect(x - 1, y - Math.round(r * 0.8), 2, Math.round(r * 1.6));
+      const d = Math.round(r * 0.5);
+      for (let i = -d; i <= d; i++) {
+        g.fillRect(x + i, y + i, 1, 1);
+        g.fillRect(x + i, y - i, 1, 1);
+      }
+      disc(g, x, y, Math.max(1, r * 0.3));
+    } else if (p.kind === "spark") {
       g.fillStyle = p.col;
       const len = Math.round(3 + k * 4);
       const ang = Math.atan2(p.vy, p.vx);
       for (let i = 0; i < len; i++) g.fillRect(Math.round(x - Math.cos(ang) * i), Math.round(y - Math.sin(ang) * i), 1, 1);
     } else if (p.kind === "note") {
-      g.fillStyle = p.col;
-      g.fillRect(x, y - 4, 1, 5);
-      g.fillRect(x - 2, y, 3, 2);
-      g.fillRect(x + 1, y - 4, 2, 1);
+      const note = (c: string, o: number) => {
+        g.fillStyle = c;
+        g.fillRect(x + 1 - o, y - 6 - o, 2 + o * 2, 8 + o * 2);
+        g.fillRect(x - 2 - o, y - o, 4 + o * 2, 3 + o * 2);
+        g.fillRect(x + 1 - o, y - 6 - o, 3 + o * 2, 2 + o * 2);
+      };
+      note(OUT, 1);
+      note(p.col, 0);
     } else if (p.kind === "dust" || p.kind === "steam") {
       g.globalAlpha = k * 0.8;
       g.fillStyle = p.col;
@@ -277,9 +293,11 @@ export function drawWorld(g: CanvasRenderingContext2D, w: World) {
   for (const t of w.texts) {
     const k = t.life / t.max;
     if (k < 0.3 && w.frame % 4 < 2) continue;
-    const pop = t.max - t.life < 5 ? 1.5 : 1;
-    txt(g, t.text, t.x - cx, t.sy, t.col, Math.round(t.size * pop >= 12 ? 16 : t.size >= 9 ? 8 : 8), "center");
-    if (t.sub) txt(g, t.sub, t.x - cx, t.sy + 10, "#ffd23f", 8, "center");
+    // le scritte restano dentro lo schermo
+    const half = (Math.max(t.text.length, t.sub?.length ?? 0) * 8) / 2 + 4;
+    const tx = Math.max(half, Math.min(W - half, t.x - cx));
+    txt(g, t.text, tx, t.sy, t.col, 8, "center");
+    if (t.sub) txt(g, t.sub, tx, t.sy + 10, "#ffd23f", 8, "center");
   }
   drawSnow(g, cx, w.frame);
   g.restore();
@@ -324,7 +342,10 @@ function bar(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: nu
 }
 
 function panel(g: CanvasRenderingContext2D, w: World, f: Fighter, x: number, right: boolean) {
-  const pw = 226;
+  // a due pannelli in sfida le barre si accorciano per lasciare posto al tempo
+  const narrow = w.mode === "sfida";
+  const bw = narrow ? 104 : 130;
+  const pw = bw + 96;
   const px = right ? W - pw - x : x;
   g.fillStyle = "rgba(14,12,34,0.72)";
   g.fillRect(px, 5, pw, 38);
@@ -332,13 +353,13 @@ function panel(g: CanvasRenderingContext2D, w: World, f: Fighter, x: number, rig
   g.fillRect(px + 3, 8, 28, 28);
   g.drawImage(portrait(f), px + 4, 9);
   const col = f.pad === 1 ? "#7fdcff" : f.pad === 0 ? "#ffd23f" : "#ff8a8a";
-  txt(g, f.name.length > 16 ? f.def.name : f.name, px + 36, 9, col, 8);
+  txt(g, f.pad < 0 && narrow ? `${f.def.name} CPU`.slice(0, 15) : f.def.name, px + 36, 9, col, 8);
   const lowHp = f.hp / f.maxHp < 0.25 && w.frame % 30 < 15;
-  bar(g, px + 36, 20, 130, 6, f.hp / f.maxHp, f.hpTrail / f.maxHp, lowHp ? "#ff9a9a" : "#e83a3a", "#4a1a22");
-  if (f.maxMp) bar(g, px + 36, 30, 130, 3, f.mp / f.maxMp, 0, "#3a8cff", "#1a2a4a");
+  bar(g, px + 36, 20, bw, 6, f.hp / f.maxHp, f.hpTrail / f.maxHp, lowHp ? "#ff9a9a" : "#e83a3a", "#4a1a22");
+  if (f.maxMp) bar(g, px + 36, 30, bw, 3, f.mp / f.maxMp, 0, "#3a8cff", "#1a2a4a");
   // cartella della tombola
   if (f.card) {
-    const cx0 = px + 172;
+    const cx0 = px + bw + 42;
     const c = f.card;
     g.fillStyle = c.ready ? (w.frame % 16 < 8 ? "#ffd23f" : "#ff5d5d") : "#f4e3b5";
     g.fillRect(cx0, 8, 50, 28);
@@ -413,8 +434,8 @@ export function drawHud(g: CanvasRenderingContext2D, w: World, best: number) {
   // boss
   const boss = w.bossRef;
   if (boss && boss.hp > 0 && boss.x > w.camX - 20 && boss.x < w.camX + W + 20) {
-    txt(g, "IL GONFIABILONE", W / 2, H - 30, "#ff8a8a", 8, "center");
-    bar(g, 60, H - 18, W - 120, 7, boss.hp / boss.maxHp, boss.hpTrail / boss.maxHp, "#e83a3a", "#4a1a22");
+    txt(g, "IL GONFIABILONE", 40 + (W - 150) / 2, H - 30, "#ff8a8a", 8, "center");
+    bar(g, 40, H - 18, W - 150, 7, boss.hp / boss.maxHp, boss.hpTrail / boss.maxHp, "#e83a3a", "#4a1a22");
   }
   // banner
   if (w.banner) {

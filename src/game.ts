@@ -397,6 +397,7 @@ export class World {
       };
       if (winF && winF.alive) {
         winF.state = "win";
+        winF.timer = 0;
         winF.t = 0;
       }
       this.slow = 60;
@@ -449,11 +450,12 @@ export class World {
     const d = f.def;
     const ground = ["idle", "walk", "run", "defend"].includes(f.state);
 
+    // la tombolata funziona anche per liberarsi quando si è sotto pressione
+    if (c.tombola && f.card?.ready && (ground || ["hurt", "dizzy", "jump", "pick"].includes(f.state))) {
+      this.tombolata(f);
+      return this.physics(f);
+    }
     if (ground) {
-      if (c.tombola && f.card?.ready) {
-        this.tombolata(f);
-        return this.physics(f);
-      }
       if (c.special) {
         const sp = d.specials.find((s) => s.seq === c.special!.seq);
         if (sp) {
@@ -568,6 +570,11 @@ export class World {
         break;
       case "win":
         f.vx *= 0.8;
+        // dopo la tombolata si torna a combattere (a fine round invece si resta a festeggiare)
+        if (f.timer > 0 && --f.timer === 0) {
+          f.state = "idle";
+          f.t = 0;
+        }
         break;
     }
     this.physics(f);
@@ -810,6 +817,7 @@ export class World {
     this.freeze = Math.max(this.freeze, heavy ? 7 : 4);
     this.shake = Math.max(this.shake, heavy ? 5 : 2);
     sfx.hit(heavy);
+    this.parts.push({ x: cx, sy, vx: 0, vy: 0, g: 0, life: 7, max: 7, col: heavy ? "#fff3a0" : "#ffffff", size: heavy ? 14 : 9, kind: "impact" });
     this.burst(cx, sy, heavy ? 12 : 7, heavy ? "#fff3a0" : "#ffffff", heavy ? 3.2 : 2.2, "spark");
     this.burst(cx, sy, heavy ? 6 : 3, "#e8eefc", 1.8, "snow");
     if (heavy && rnd() < 0.7) this.text(cx, sy - 14, pick(ONOMA), pick(["#ffd23f", "#ff5d5d", "#7fdcff", "#ffffff"]), 10, 34);
@@ -1056,10 +1064,10 @@ export class World {
 
   firework(x: number, sy: number) {
     const col = pick(["#ff4d4d", "#ffd23f", "#3fd2ff", "#7dff6a", "#ff8af0"]);
-    for (let i = 0; i < 26; i++) {
-      const a = (i / 26) * Math.PI * 2;
-      const v = 1.8 + rnd() * 1.6;
-      this.parts.push({ x, sy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 0.04, life: 40 + rint(0, 20), max: 60, col: rnd() < 0.2 ? "#ffffff" : col, size: 2, kind: "spark2" });
+    for (let i = 0; i < 34; i++) {
+      const a = (i / 34) * Math.PI * 2;
+      const v = 2 + rnd() * 2.2;
+      this.parts.push({ x, sy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 0.04, life: 40 + rint(0, 20), max: 60, col: rnd() < 0.2 ? "#ffffff" : col, size: 3, kind: "spark2" });
     }
     sfx.boom();
   }

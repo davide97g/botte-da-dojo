@@ -102,6 +102,21 @@
       .board-head { font-size: 10px; color: var(--gold); }
       #title-board { position: fixed; left: 16px; bottom: 16px; }
       @media (max-width: 900px), (max-height: 600px) { #title-board { display: none; } }
+      .screen { justify-content: safe center; }
+      @media (max-height: 520px) {
+        .screen { gap: 6px; }
+        .logo .a { font-size: 14px; }
+        .logo .b { font-size: 30px; }
+        .tag, .note, .menu small { display: none; }
+        .big { padding: 8px 12px; font-size: 12px; }
+        .menu { gap: 6px; }
+        .cards { width: min(520px, 100%); }
+        .card canvas { max-width: 64px; }
+        #info { font-size: 8px; line-height: 1.6; padding: 6px 10px; }
+        #pause .panel { font-size: 8px; line-height: 1.6; }
+      }
+      #rotate { display: none; font-size: 8px; color: var(--paper); margin: 0; }
+      @media (orientation: portrait) { body.touch #rotate { display: block; } }
 
       /* scelta personaggio */
       #sel-title { margin: 0; font-size: clamp(12px, 2.6vw, 18px); color: var(--gold); text-shadow: 2px 2px 0 var(--ink); }
@@ -186,6 +201,7 @@
           <b>M</b> audio · <b>P</b> pausa
         </p>
         <p class="note">Il nick lo vede solo Davide, la classifica pubblica è anonima.</p>
+        <p id="rotate">Gira il telefono: in orizzontale si vede più grande.</p>
       </div>
       <div id="title-board" class="panel">
         <div class="board-head">CLASSIFICA SAGRA</div>

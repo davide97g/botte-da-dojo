@@ -34,8 +34,9 @@ const ui = {
   tbtn: document.querySelector<HTMLButtonElement>("#btns .t")!,
 };
 
-const isTouch = matchMedia("(pointer: coarse)").matches || "ontouchstart" in window;
+const isTouch = matchMedia("(pointer: coarse)").matches || "ontouchstart" in window || location.search.includes("touch");
 let rect = { x: 0, y: 0, w: W * 2, h: H * 2 };
+document.body.classList.toggle("touch", isTouch);
 
 function layout() {
   const vw = window.innerWidth;
@@ -216,6 +217,7 @@ function drawCards(t: number) {
 }
 
 function confirmPick() {
+  if (state !== "select") return;
   sfx.select();
   picks.push(HEROES[selIdx]);
   const need = 2;
