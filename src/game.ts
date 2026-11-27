@@ -318,7 +318,7 @@ export class World {
       target = clamp((Math.min(...xs) + Math.max(...xs)) / 2 - W / 2, 0, STAGE_W - W);
     }
     this.camX += (target - this.camX) * 0.12;
-    for (const p of this.mode === "sfida" ? this.fighters : ps) p.x = clamp(p.x, this.camX + 8, this.camX + W - 8);
+    for (const p of this.mode === "sfida" ? this.fighters : ps) p.x = clamp(p.x, this.camX + 16, this.camX + W - 16);
   }
 
   updateWaves() {
@@ -585,7 +585,7 @@ export class World {
     f.z = clamp(f.z, 0, ZMAX);
     // i nemici entrano da fuori scena, poi restano nella piazza come tutti
     if (f.x > 14 && f.x < STAGE_W - 14) f.entered = true;
-    if (f.pad >= 0 || this.mode === "sfida" || f.entered) f.x = clamp(f.x, 12, STAGE_W - 12);
+    if (f.pad >= 0 || this.mode === "sfida" || f.entered) f.x = clamp(f.x, 20, STAGE_W - 20);
     else f.x = clamp(f.x, -80, STAGE_W + 80);
     if (f.y <= 0 && f.vy <= 0 && (f.y < 0 || f.state === "jump" || f.state === "fall" || (m && m.air))) {
       const impact = f.vy;
@@ -865,7 +865,7 @@ export class World {
     const i = pick(free);
     c.marked[i] = true;
     const n = c.nums[i];
-    this.texts.push({ x: f.x, sy: this.freeRow(f.x, this.sy(f) - 72 * f.scale), text: String(n), sub: SMORFIA[n], col: "#ffffff", life: 70, max: 70, size: 8, vy: -0.35 });
+    this.texts.push({ x: f.x, sy: this.freeRow(f.x, this.sy(f) - 72 * f.scale, -0.35, true), text: String(n), sub: SMORFIA[n], col: "#ffffff", life: 70, max: 70, size: 8, vy: -0.35 });
     sfx.number();
     for (let r = 0; r < 3; r++) {
       if (c.rows[r]) continue;
@@ -1175,9 +1175,15 @@ export class World {
     this.texts.push({ x, sy: this.freeRow(x, sy), text, col, life, max: life, size, vy: -0.5 });
   }
   // impila le scritte vicine invece di sovrapporle
-  freeRow(x: number, sy: number) {
-    for (let k = 0; k < 6; k++) {
-      const clash = this.texts.some((t) => t.life > 12 && Math.abs(t.x - x) < 90 && Math.abs(t.sy - sy) < (t.sub ? 20 : 11));
+  freeRow(x: number, sy: number, vy = -0.5, sub = false) {
+    // confronta dove le scritte si fermeranno (salgono e rallentano: spostamento totale vy * 20)
+    const end = (y: number, v: number) => y + v * 20;
+    for (let k = 0; k < 8; k++) {
+      const clash = this.texts.some((t) => {
+        if (t.life <= 12 || Math.abs(t.x - x) >= 100) return false;
+        const d = end(t.sy, t.vy) - end(sy, vy); // > 0: la vecchia sta sotto la nuova
+        return d >= 0 ? d < (sub ? 21 : 11) : -d < (t.sub ? 21 : 11);
+      });
       if (!clash) break;
       sy -= 11;
     }
