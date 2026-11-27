@@ -42,7 +42,7 @@ CLASSIFICA
 Prima di giocare scegli un nick (o lascialo vuoto). La classifica pubblica è anonima, il nick lo vedo solo io.
 
 COMANDI
-Frecce o WASD per muoverti (doppio tocco per correre), Spazio attacca, Shift salta, Ctrl difende (anche J, K, L). Su Mac Ctrl + freccia lo prende il sistema: premi i tasti in fila, oppure tieni L come Difesa. Raccogli e lancia gli oggetti con Attacco. M audio, P pausa.
+Frecce o WASD per muoverti (doppio tocco per correre), Spazio attacca, Shift salta, Ctrl difende (anche J, K, L). Su Mac Ctrl + frecce lo prende il sistema: con Ctrl tenuto muoviti con WASD e attacca con J, oppure premi i tasti in fila, oppure tieni L come Difesa. Raccogli e lancia gli oggetti con Attacco. M audio, P pausa.
 A due: G1 WASD + Spazio, Shift sinistro, Ctrl sinistro (o F G H); G2 frecce + J K L (o Shift e Ctrl destri).
 Da telefono: croce e tasti A, S, D a schermo; trascina A o S verso una direzione per una speciale al volo (meglio in orizzontale).
 

@@ -30,9 +30,11 @@ Le speciali costano **ki** (la barra azzurra), che si ricarica colpendo, parando
 normali, quindi pugno, pugno, speciale fa combo. A schermo restano il buffer degli ultimi tasti, la sequenza della
 speciale appena fatta (sopra la testa) e, all'inizio e in pausa, la lista delle mosse.
 
-**Attenzione al Ctrl tenuto**: su Mac Ctrl + frecce cambia scrivania (Mission Control) e la pagina non può impedirlo,
-e Ctrl + Spazio cambia la lingua della tastiera. Su Windows e Linux Ctrl + W chiude la scheda. Per questo la forma in
-fila funziona sempre senza tenere Ctrl, e c'è **L** (o C) come Difesa alternativa da tenere premuta.
+**Attenzione al Ctrl tenuto**: su Mac Ctrl + frecce cambia scrivania (Mission Control) e Ctrl + Spazio cambia la
+lingua della tastiera, e la pagina non può impedirlo: con Ctrl tenuto muoviti con WASD e attacca con J. Su Windows e
+Linux è il contrario, Ctrl + W chiude la scheda: con Ctrl tenuto usa le frecce. In ogni caso la forma in fila funziona
+sempre senza tenere Ctrl, e c'è **L** (o C) come Difesa alternativa da tenere premuta. Il suggerimento nel titolo e in
+pausa cambia a seconda del sistema.
 
 ## Comandi
 

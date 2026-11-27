@@ -726,6 +726,9 @@ export class World {
     f.mp -= m.mp ?? 0;
     f.specShow = { seq: sp.seq, dirX: c.special.dirX || f.face, t: 60 };
     this.startMove(f, sp.move);
+    // un attimo di fermo per far "sentire" la speciale
+    this.freeze = Math.max(this.freeze, 3);
+    this.shake = Math.max(this.shake, 2);
     return true;
   }
 

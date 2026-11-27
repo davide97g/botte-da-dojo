@@ -138,7 +138,9 @@ function keysHint() {
   return (
     "<b>Frecce/WASD</b> muovi · doppio tocco: corri<br><b>Spazio</b> (J) attacca · <b>Shift</b> (K) salta · <b>Ctrl</b> (L) difende<br>" +
     "Speciali: <b>Difesa, direzione, Attacco/Salto</b> (Ctrl, →, Spazio)<br>" +
-    (MAC ? "Su Mac Ctrl+freccia lo prende il sistema: premi in fila, o tieni <b>L</b><br>" : "Tenendo Ctrl usa le frecce, non WASD (Ctrl+W chiude la scheda)<br>") +
+    (MAC
+      ? "Ctrl tenuto: muovi con <b>WASD</b> e attacca con <b>J</b> (Ctrl+frecce e Ctrl+Spazio sono del Mac), oppure premi in fila o tieni <b>L</b><br>"
+      : "Ctrl tenuto: muovi con le <b>frecce</b> (Ctrl+W chiude la scheda), oppure premi in fila o tieni <b>L</b><br>") +
     "<b>M</b> audio · <b>P</b> pausa"
   );
 }

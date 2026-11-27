@@ -187,6 +187,7 @@ export type DrawOpts = {
   fanOpen?: boolean;
   alpha?: number;
   noProp?: boolean;
+  armsBehind?: boolean; // braccia dietro la testa (quando regge un oggetto sopra la testa)
 };
 
 /**
@@ -266,6 +267,10 @@ export function drawChibi(g: CanvasRenderingContext2D, look: Look, pose: Pose, x
 
   torso(look, lean, neck);
   if (look.skirt) skirt(look);
+  if (o.armsBehind) {
+    stroke([shF, elF, hdF], 3.4, arms);
+    ell(hdF[0], hdF[1], 2.45, 2.45, hand);
+  }
 
   // testa
   g.save();
@@ -276,8 +281,10 @@ export function drawChibi(g: CanvasRenderingContext2D, look: Look, pose: Pose, x
 
   // braccio davanti + oggetto
   if (look.prop && look.prop !== "none" && !o.noProp) prop(look, elF, hdF, !!o.fanOpen);
-  stroke([shF, elF, hdF], 3.4, arms);
-  ell(hdF[0], hdF[1], 2.45, 2.45, hand);
+  if (!o.armsBehind) {
+    stroke([shF, elF, hdF], 3.4, arms);
+    ell(hdF[0], hdF[1], 2.45, 2.45, hand);
+  }
   g.restore();
   tint = "none";
   return { hand: world(hdF), head: world(hc) };

@@ -446,7 +446,10 @@ function drawFighter(g: CanvasRenderingContext2D, w: World, f: Fighter) {
   if (m?.statue && f.mf > m.act) o.stone = true;
   if (m?.tele && Math.abs(f.mf - m.act) < 3) o.alpha = 0.12;
   if (f.state === "dead" && f.pad < 0) o.alpha = Math.max(0, 1 - f.deadT / 32);
-  if (f.hold) o.noProp = true;
+  if (f.hold) {
+    o.noProp = true;
+    o.armsBehind = true;
+  }
   // afterimage nelle mosse veloci
   if (m && m.vxFrom !== undefined && m.vxFrom > 5 && f.mf < m.dur * 0.6) {
     for (let i = 2; i >= 1; i--) {
@@ -460,7 +463,17 @@ function drawFighter(g: CanvasRenderingContext2D, w: World, f: Fighter) {
     ellipse(g, r.head[0] - 4, r.head[1] - 10 * f.scale, 3, 1.4, "#7dbb6a", -0.4);
     g.globalAlpha = 1;
   }
-  if (f.hold) drawItem(g, f.hold.kind, r.hand[0], r.head[1] - 9 * f.scale, w.frame, f.hold.ammo);
+  if (f.hold) {
+    // l'oggetto sopra la testa, retto con due manine
+    const iy = r.head[1] - 9.5 * f.scale;
+    drawItem(g, f.hold.kind, r.head[0], iy, w.frame, f.hold.ammo);
+    const hc = f.def.look.hand ?? f.def.look.skin;
+    for (const d of [-1, 1]) {
+      g.beginPath();
+      g.arc(r.head[0] + d * 7 * f.scale, iy - 4 * f.scale, 2.4 * f.scale, 0, TAU);
+      outlined(g, hc, 1);
+    }
+  }
   if (f.state === "dizzy") {
     for (let i = 0; i < 3; i++) {
       const a = w.frame * 0.12 + (i * TAU) / 3;
