@@ -1,10 +1,10 @@
 import { initAudio, isMuted, setSfxOn, sfx, startMusic, stopMusic, toggleMute } from "./audio";
 import { H, W, pick } from "./config";
-import { type Fighter, World } from "./game";
+import { Fighter, World } from "./game";
 import { type Act, keyDown, keyUp, pads, setTwoPlayers } from "./input";
 import { POSE_IDLE, drawPuppet, lerpPose } from "./puppet";
 import { drawHud, drawWorld } from "./render";
-import { HEROES, POSES, SEQ_LABEL, type FighterDef } from "./roster";
+import { BOSS, ENEMIES, HEROES, POSES, SEQ_LABEL, type FighterDef } from "./roster";
 import { board, player, setNick, submit, type Board } from "./scores";
 import { buildStage } from "./stage";
 
@@ -116,6 +116,7 @@ function newDemo() {
   world = new World("sfida", [a, b], false);
   world.started = 0;
   world.banner = null;
+  for (const f of world.fighters) f.card = null;
   demo = true;
 }
 
@@ -510,7 +511,9 @@ function frame(now: number) {
     acc -= stepDt;
     tick++;
     if (state === "play" || state === "title" || state === "select" || state === "over") {
-      if (demo) {
+      if (still) {
+        /* copertina: niente simulazione */
+      } else if (demo) {
         world.step((f) => world.aiCtrl(f));
         if (world.matchOver) newDemo();
       } else if (state === "play" || state === "over") {
@@ -539,7 +542,57 @@ document.fonts.load("8px 'Press Start 2P'").finally(() => {
 
 // debug/screenshot: accesso al mondo da console, e pilota automatico per i test
 let auto = false;
+let still = false;
+// scena ferma per la copertina: i quattro contro i Babbi abusivi, il Gonfiabilone dietro
+function coverScene() {
+  const w = new World("sagra", HEROES, false);
+  w.banner = null;
+  w.queue = [];
+  w.camX = 0;
+  const [bef, zam, non, gin] = w.fighters;
+  const at = (f: Fighter, x: number, z: number, face: number, move: string, k = 0) => {
+    f.x = x;
+    f.z = z;
+    f.face = face;
+    f.pad = -1;
+    f.card = null;
+    if (move) {
+      w.startMove(f, move);
+      f.mf = f.move!.act + k;
+    }
+  };
+  const boss = new Fighter(BOSS, 1, -1, 250, 8);
+  boss.face = -1;
+  w.fighters.push(boss);
+  at(bef, 92, 64, 1, "coal", 1);
+  at(zam, 400, 58, -1, "soundWave", 2);
+  at(non, 196, 104, 1, "fin", 1);
+  at(gin, 320, 100, -1, "jab", 1);
+  w.texts = [];
+  const babbo = new Fighter(ENEMIES.babbo, 1, -1, 244, 104);
+  babbo.state = "fall";
+  babbo.y = 34;
+  babbo.vy = 2;
+  babbo.face = -1;
+  const elfo = new Fighter(ENEMIES.elfo, 1, -1, 290, 96);
+  elfo.state = "hurt";
+  elfo.hurtBack = false;
+  elfo.face = 1;
+  w.fighters.push(babbo, elfo);
+  w.projs.push({ kind: "coal", x: 150, y: 36, z: 64, vx: 5, vy: 0, vz: 0, grav: 0, team: 0, owner: bef, life: 99, age: 0, r: 5, dz: 10, hb: { from: 0, to: 0, x0: 0, x1: 0, y0: 0, y1: 0, dmg: 0, kbx: 0, kby: 0 }, pierce: false, hitLog: new Set() });
+  w.projs.push({ kind: "wave", x: 352, y: 30, z: 58, vx: -4, vy: 0, vz: 0, grav: 0, team: 0, owner: zam, life: 99, age: 3, r: 10, dz: 10, hb: { from: 0, to: 0, x0: 0, x1: 0, y0: 0, y1: 0, dmg: 0, kbx: 0, kby: 0 }, pierce: true, hitLog: new Set() });
+  w.parts.push({ x: 226, sy: 216 + 104 - 40, vx: 0, vy: 0, g: 0, life: 7, max: 7, col: "#fff3a0", size: 14, kind: "impact" });
+  w.parts.push({ x: 300, sy: 216 + 96 - 34, vx: 0, vy: 0, g: 0, life: 6, max: 7, col: "#ffffff", size: 10, kind: "impact" });
+  w.burst(226, 216 + 104 - 40, 14, "#fff3a0", 3, "spark");
+  w.burst(226, 216 + 104 - 40, 8, "#e8eefc", 2, "snow");
+  for (let i = 0; i < 4; i++) w.updateParts();
+  w.text(214, 216 + 104 - 74, "SBAM!", "#ffd23f", 8, 99);
+  world = w;
+  demo = true;
+  still = true;
+}
 Object.assign(window, {
+  rissaCover: coverScene,
   rissa: () => world,
   rissaAuto: (v: boolean) => (auto = v),
   rissaSim: (n: number) => {
