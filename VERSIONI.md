@@ -1,6 +1,6 @@
 # Versioni
 
-Cronologia delle versioni giocabili (orari locali, wall-clock).
+Cronologia delle versioni giocabili (orari locali, wall-clock). Fino alla v04 il gioco era "Rissa al Mercatino" (picchiaduro di Natale); dalla v05 è "Botte da Dojo".
 
 | Versione | Commit | Inizio | Fine | Cosa cambia |
 | --- | --- | --- | --- | --- |
@@ -8,3 +8,4 @@ Cronologia delle versioni giocabili (orari locali, wall-clock).
 | v02 | 372c7b3 | 2026-11-27 16:19 | 2026-11-27 16:22 | Bilanciamento nemici (danni più bassi, attacchi meno fitti), nemici che non scappano più fuori dalla piazza, crash dei rinforzi del boss risolto, tombolata usabile anche sotto pressione, stelle d'impatto e note più grandi, scritte impilate e dentro lo schermo, HUD stretto in sfida, layout compatto su telefono orizzontale. |
 | v03 | b3853dc | 2026-11-27 16:22 | 2026-11-27 16:30 | Copertina con scena dedicata (i quattro contro il Gonfiabilone), testi itch e README, speciali che interrompono il recupero dei pugni, promemoria delle speciali a inizio partita, contatore dei nemici, rallentatore sull'ultimo KO dell'ondata, frecce disegnate in pixel nel buffer dei tasti, CPU della sfida che para meno. |
 | v04 | 6d213dc | 2026-11-27 16:30 | 2026-11-27 16:33 | Scritte fluttuanti impilate in base a dove si fermano (niente più numeri della Smorfia sovrapposti), combattenti tenuti più dentro lo schermo ai bordi della piazza, screenshot rigenerati. |
+| v05 | (prossimo commit) | 2026-11-27 18:20 | 2026-11-27 18:48 | Nuovo tema e nuovo nome, Botte da Dojo: quattro combattenti chibi disegnati nel codice con forme morbide (Nino il ninja, Samu il samurai, Momo la kunoichi, Pancetta il tanuki monaco) con cinque speciali ciascuno, briganti, kappetti, tenguini e onini, il Darumone ogni 5 ondate, cortile del dojo con torii, bambù, ciliegi e lanterne, petali che cadono, musica pentatonica (koto, shamisen, flauto, taiko). Speciali alla Little Fighter con buffer di mezzo secondo, in fila o insieme (Ctrl/L difesa, Shift salto, Spazio attacco), ki che si ricarica colpendo, speciali che interrompono i pugni, sequenza mostrata sopra la testa, scorciatoia touch trascinando A o S. Tolte tombola e Smorfia. Rendering alla risoluzione vera dello schermo. |

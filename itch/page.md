@@ -1,54 +1,57 @@
-# Rissa al Mercatino su itch.io
+# Botte da Dojo su itch.io
 
-Pagina: https://davide97g.itch.io/rissa-al-mercatino · build con `../tools/itch-push.sh rissa-al-mercatino`.
+Pagina: https://davide97g.itch.io/botte-da-dojo · build con `../tools/itch-push.sh botte-da-dojo`.
 Ricetta della pagina: `../tools/itch-page-recipe.md` (Genre `Fighting`, embed 960x720, Mobile friendly, Fullscreen button).
 Copertina e screenshot: `itch/shots.sh` (copertina in `itch/cover.png`, screenshot in `itch/out/screenshots/`).
 
 ## Tema
-- BG `#141a3a` · BG 2 `#f4e3b5` · Text `#120e1a` · Link `#d43a3a`
+- BG `#3b2440` · BG 2 `#fff4ea` · Text `#2e1d2c` · Link `#d94f7d`
 
 ## Testi
 
-**Title**: Rissa al Mercatino
+**Title**: Botte da Dojo
 
-**Short description**
-> Picchiaduro di Natale in piazza: Befana, Zampognaro, Nonna Pina e il pasticcere contro i Babbi Natale abusivi.
+**Short description** (113 caratteri)
+> Picchiaduro kawaii: ninja, samurai, kunoichi e tanuki monaco contro briganti e oni. Speciali alla Little Fighter.
 
 **Genre**: Fighting
 
-**Tags**: beat-em-up, fighting, pixel-art, christmas, arcade, local-multiplayer, retro, high-score, italian, singleplayer
+**Tags**: beat-em-up, fighting, kawaii, ninja, samurai, cute, local-multiplayer, arcade, high-score, italian
 
 **Description**
 
 ```
 Giorno N di "Videogiochi della mia infanzia": per tutto dicembre rifaccio un gioco a cui giocavo da piccolo, uno al giorno, fino a capodanno. Tutti i giochi: https://videogiochi.davideghiotto.it
 
-RISSA AL MERCATINO
-Il mercatino di Natale in piazza è stato invaso dai Babbi Natale abusivi. Elfi precari, monelli con le palle di neve e ultrà con le corna da renna: difendi le bancarelle a mani nude, a colpi di scopa, di zampogna e di mattarello. Ogni cinque ondate arriva il Gonfiabilone, un Babbo Natale gonfiabile alto tre piani: più lo colpisci più si sgonfia.
+BOTTE DA DOJO
+Un dojo tra bambù e ciliegi in fiore è sotto assedio: briganti col fagotto, kappetti, tenguini che tirano piume e onini con la clava. Difendilo con quattro combattenti piccoli piccoli e cinque mosse speciali a testa. Ogni cinque ondate arriva il Darumone, una daruma gigante che rotola, salta e sputa fuoco.
 
 QUATTRO COMBATTENTI
-- Befana: carbone, scopa rotante, volo di scopa.
-- Zampognaro: suonata furiosa, nota stonata, carica del gregge.
-- Nonna Pina: pioggia di tortellini, mattarellata, brodo caldo.
-- Gino il pasticcere: panettone volante, zucchero a velo, frusta rotante.
+- Nino, il ninja tascabile: shuriken a raffica, passo d'ombra, calcio della luna, pioggia di kunai, bomba fumogena.
+- Samu, il samurai in miniatura: taglio lampo, fendente al cielo, onda di vento, pestone sismico, parata zen.
+- Momo, la kunoichi dei ciliegi: tempesta di petali, ventaglio di kunai, tornado, scivolata, fioritura.
+- Pancetta, il tanuki monaco: fuoco fatuo, pancia rotolante, salto del sumo, tamburo del tuono, statua di pietra.
 
-LA TOMBOLA
-Ogni colpo a segno estrae un numero dalla tua cartella, con il suo significato della Smorfia. Cinquina: energia al massimo. Tombola: premi Difesa + Salto insieme e scatta la Tombolata, botti per tutti.
+SPECIALI
+Difesa, direzione, Attacco (o Salto): Ctrl, →, Spazio. In fila o insieme, entro mezzo secondo. Costano ki, che si ricarica colpendo. Le speciali interrompono i pugni: pugno, pugno, speciale.
 
 MODALITÀ
-Sagra della Rissa: ondate infinite e classifica. Sfida 1 contro 1: al meglio dei tre round contro la CPU o contro un amico sulla stessa tastiera.
+Assedio al dojo: ondate infinite e classifica. Sfida 1 contro 1: al meglio dei tre round contro la CPU o contro un amico sulla stessa tastiera.
 
 CLASSIFICA
 Prima di giocare scegli un nick (o lascialo vuoto). La classifica pubblica è anonima, il nick lo vedo solo io.
 
 COMANDI
-Frecce o WASD per muoverti (doppio tocco per correre), J attacca, K salta, L difendi. Speciali: Difesa, direzione, Attacco o Salto (per esempio D → A). Raccogli e lancia gli oggetti con Attacco. M audio, P pausa.
-A due: G1 WASD + F G H, G2 frecce + J K L.
-Da telefono: croce e tasti A, S, D a schermo (meglio in orizzontale).
+Frecce o WASD per muoverti (doppio tocco per correre), Spazio attacca, Shift salta, Ctrl difende (anche J, K, L). Su Mac Ctrl + freccia lo prende il sistema: premi i tasti in fila, oppure tieni L come Difesa. Raccogli e lancia gli oggetti con Attacco. M audio, P pausa.
+A due: G1 WASD + Spazio, Shift sinistro, Ctrl sinistro (o F G H); G2 frecce + J K L (o Shift e Ctrl destri).
+Da telefono: croce e tasti A, S, D a schermo; trascina A o S verso una direzione per una speciale al volo (meglio in orizzontale).
 
-Ispirato a Little Fighter 2 (mod Reinforced LF2). Personaggi, grafica, musica (una tarantella con la zampogna) ed effetti generati nel codice.
+Ispirato a Little Fighter 2. Personaggi, grafica, musica (koto, shamisen e taiko su scale pentatoniche) ed effetti generati nel codice.
 
 ---
 
-Day N of "Videogames of my childhood". A Christmas-market beat'em up: the Befana, a bagpiper, a grandma and a pastry chef against fake Santas and a giant inflatable one.
+Day N of "Videogames of my childhood": every day of December I remake a game I played as a kid. All the games: https://videogiochi.davideghiotto.it
+
+BOTTE DA DOJO ("a beating at the dojo")
+A kawaii beat 'em up: a pocket ninja, a tiny samurai, a cherry-blossom kunoichi and a tanuki monk defend a dojo from bandits, kappa, tengu and oni, with a giant angry daruma every five waves. Five special moves each, entered the Little Fighter way: Defend, direction, Attack or Jump (Ctrl, →, Space), in sequence or together. Endless waves with an online leaderboard, or 1 vs 1 against the CPU or a friend on the same keyboard. Works on phones with on-screen buttons. Inspired by Little Fighter 2; characters, art, music and sound all generated in code.
 ```

@@ -1,5 +1,5 @@
 {
-  "project": "davide97g/rissa-al-mercatino",
+  "project": "davide97g/botte-da-dojo",
   "channel": "html5",
   "build": "bun run build",
   "dist": "dist"

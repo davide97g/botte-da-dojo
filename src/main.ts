@@ -1,21 +1,16 @@
 import { initAudio, isMuted, setSfxOn, sfx, startMusic, stopMusic, toggleMute } from "./audio";
 import { H, W, pick } from "./config";
-import { Fighter, World } from "./game";
+import { Fighter, World, mkProj } from "./game";
 import { type Act, keyDown, keyUp, pads, setTwoPlayers } from "./input";
-import { POSE_IDLE, drawPuppet, lerpPose } from "./puppet";
+import { POSE_IDLE, drawChibi, lerpPose } from "./puppet";
 import { drawHud, drawWorld } from "./render";
-import { BOSS, ENEMIES, HEROES, POSES, SEQ_LABEL, type FighterDef } from "./roster";
+import { BOSS, ENEMIES, HEROES, POSES, SEQ_LABEL, type FighterDef, type Seq } from "./roster";
 import { board, player, setNick, submit, type Board } from "./scores";
 import { buildStage } from "./stage";
 
-// ---------- tele: il gioco disegna su 480x360, poi si copia ingrandito senza sfocare ----------
+// ---------- tela: il gioco ragiona in 480x360 e disegna alla risoluzione vera dello schermo ----------
 const view = document.getElementById("game") as HTMLCanvasElement;
-const vg = view.getContext("2d")!;
-const screen = document.createElement("canvas");
-screen.width = W;
-screen.height = H;
-const g = screen.getContext("2d")!;
-g.imageSmoothingEnabled = false;
+const g = view.getContext("2d")!;
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const ui = {
@@ -31,11 +26,9 @@ const ui = {
   cards: $("cards"),
   info: $("info"),
   selTitle: $("sel-title"),
-  tbtn: document.querySelector<HTMLButtonElement>("#btns .t")!,
 };
 
 const isTouch = matchMedia("(pointer: coarse)").matches || "ontouchstart" in window || location.search.includes("touch");
-let rect = { x: 0, y: 0, w: W * 2, h: H * 2 };
 document.body.classList.toggle("touch", isTouch);
 
 function layout() {
@@ -58,22 +51,19 @@ function layout() {
     x = Math.round((vw - w) / 2);
     y = Math.round((vh - h) / 2);
   }
-  rect = { x, y, w, h };
-  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
   view.style.left = `${x}px`;
   view.style.top = `${y}px`;
   view.style.width = `${w}px`;
   view.style.height = `${h}px`;
   view.width = Math.round(w * dpr);
   view.height = Math.round(h * dpr);
-  vg.imageSmoothingEnabled = false;
   ui.hudbtns.style.right = `${Math.max(8, vw - (x + w) + 8)}px`;
   ui.hudbtns.style.top = `${y + h - 44}px`;
   document.body.classList.toggle("landscape-touch", isTouch && !portrait);
-  // in verticale i comandi stanno sotto il gioco: li ingrandisco se c'è spazio
   const free = vh - (y + h);
   const k = portrait ? Math.max(0.8, Math.min(1.25, (free - 20) / 170)) : 0.85;
-  ($("dpad").style as CSSStyleDeclaration).transform = `scale(${k})`;
+  $("dpad").style.transform = `scale(${k})`;
   $("dpad").style.transformOrigin = "left bottom";
   $("btns").style.transform = `scale(${k})`;
   $("btns").style.transformOrigin = "right bottom";
@@ -82,7 +72,7 @@ window.addEventListener("resize", layout);
 layout();
 
 // ---------- salvataggi ----------
-const STORE = "rissa-al-mercatino";
+const STORE = "botte-da-dojo";
 function loadNum(k: string) {
   try {
     return Number(localStorage.getItem(`${STORE}-${k}`) || 0) || 0;
@@ -116,7 +106,6 @@ function newDemo() {
   world = new World("sfida", [a, b], false);
   world.started = 0;
   world.banner = null;
-  for (const f of world.fighters) f.card = null;
   demo = true;
 }
 
@@ -126,7 +115,7 @@ function show(el: HTMLElement | null) {
 }
 
 function setMuteIcon() {
-  ui.mute.textContent = isMuted() ? "♪ NO" : "♪ ON";
+  ui.mute.textContent = isMuted() ? "♪ NO" : "♪ SÌ";
 }
 setMuteIcon();
 
@@ -140,11 +129,20 @@ function showTitle() {
   refreshBoard($("board-title"));
 }
 
+const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 function keysHint() {
+  if (isTouch && !two)
+    return "Croce per muoverti, <b>A</b> attacca, <b>S</b> salta, <b>D</b> difendi.<br>Speciali: <b>D</b>, direzione, <b>A</b> o <b>S</b>.<br>Scorciatoia: <b>trascina A o S</b> verso una direzione.";
   if (two)
-    return "<b>G1</b>: WASD muovi · <b>F</b> attacca · <b>G</b> salta · <b>H</b> difendi<br><b>G2</b>: frecce muovi · <b>J</b> attacca · <b>K</b> salta · <b>L</b> difendi<br>(o 1 2 3 del tastierino) · <b>M</b> audio · <b>P</b> pausa";
-  return "<b>Frecce/WASD</b> muovi · doppio tocco corri<br><b>J</b> attacca · <b>K</b> salta · <b>L</b> difendi<br>Speciali: <b>Difesa, direzione, Attacco</b> (D→A)<br><b>M</b> audio · <b>P</b> pausa";
+    return "<b>G1</b>: WASD · <b>Spazio</b>/F attacca · <b>Shift sx</b>/G salta · <b>Ctrl sx</b>/H difende<br><b>G2</b>: frecce · <b>J</b> attacca · <b>K</b>/Shift dx salta · <b>L</b>/Ctrl dx difende<br>Speciali: Difesa, direzione, Attacco (o Salto) · <b>M</b> audio · <b>P</b> pausa";
+  return (
+    "<b>Frecce/WASD</b> muovi · doppio tocco: corri<br><b>Spazio</b> (J) attacca · <b>Shift</b> (K) salta · <b>Ctrl</b> (L) difende<br>" +
+    "Speciali: <b>Difesa, direzione, Attacco/Salto</b> (Ctrl, →, Spazio)<br>" +
+    (MAC ? "Su Mac Ctrl+freccia lo prende il sistema: premi in fila, o tieni <b>L</b><br>" : "Tenendo Ctrl usa le frecce, non WASD (Ctrl+W chiude la scheda)<br>") +
+    "<b>M</b> audio · <b>P</b> pausa"
+  );
 }
+$("keys-hint").innerHTML = keysHint();
 
 function startSelect(m: "sagra" | "sfida") {
   initAudio();
@@ -166,6 +164,13 @@ function selPrompt() {
   return "SCEGLI L'AVVERSARIO (CPU)";
 }
 
+function seqHtml(seq: Seq) {
+  return `<span class="seq">${SEQ_LABEL[seq].map((k) => `<span class="k ${k === "D" || k === "A" || k === "S" ? k : "dir"}">${k}</span>`).join("")}</span>`;
+}
+function movesHtml(h: FighterDef) {
+  return `<div class="moves">${h.specials.map((s) => `<div class="mv">${seqHtml(s.seq)}<span>${s.label} <i>${s.info}</i></span></div>`).join("")}</div>`;
+}
+
 const cardCanvases: HTMLCanvasElement[] = [];
 function renderSelect() {
   ui.selTitle.textContent = selPrompt();
@@ -175,8 +180,8 @@ function renderSelect() {
       b.type = "button";
       b.className = "card";
       const c = document.createElement("canvas");
-      c.width = 64;
-      c.height = 64;
+      c.width = 192;
+      c.height = 192;
       cardCanvases.push(c);
       b.append(c);
       const n = document.createElement("span");
@@ -198,22 +203,27 @@ function renderSelect() {
     el.classList.toggle("taken", picks.includes(HEROES[i]));
   });
   const h = HEROES[selIdx];
-  const stars = (v: number, lo: number, hi: number) => "■".repeat(Math.max(1, Math.round(((v - lo) / (hi - lo)) * 4) + 1)).padEnd(5, "□");
-  ui.info.innerHTML = `<h3>${h.name} <span style="font-size:8px;color:#cfd6ff">${h.title}</span></h3>
+  const stars = (v: number, lo: number, hi: number) => "●".repeat(Math.max(1, Math.round(((v - lo) / (hi - lo)) * 4) + 1)).padEnd(5, "○");
+  ui.info.innerHTML = `<h3>${h.name} <span>${h.title}</span></h3>
   <p>${h.desc}</p>
-  <div class="stats"><span>VITA ${stars(h.hp, 180, 240)}</span><span>FORZA ${stars(h.power, 0.95, 1.15)}</span><span>VELOCITÀ ${stars(h.speed, 1.35, 1.65)}</span></div>
-  <div class="moves">${h.specials.map((s) => `<div class="mv"><span class="seq">${SEQ_LABEL[s.seq].map((k) => `<span class="k ${k}">${k}</span>`).join("")}</span><span>${s.label} <i>${s.info}</i></span></div>`).join("")}</div>`;
+  <div class="stats"><span>VITA ${stars(h.hp, 180, 250)}</span><span>FORZA ${stars(h.power, 0.95, 1.18)}</span><span>VELOCITÀ ${stars(h.speed, 1.35, 1.8)}</span></div>
+  ${movesHtml(h)}`;
 }
 
 function drawCards(t: number) {
   if (state !== "select") return;
   cardCanvases.forEach((c, i) => {
     const cg = c.getContext("2d")!;
-    cg.imageSmoothingEnabled = false;
+    cg.setTransform(3, 0, 0, 3, 0, 0);
     cg.clearRect(0, 0, 64, 64);
     const on = i === selIdx;
-    const pose = on ? lerpPose(POSES.win, { ...POSES.win, aF: [140, 40], aB: [130, 40] }, (Math.sin(t * 0.2) + 1) / 2) : lerpPose(POSE_IDLE, POSES.idle2, (Math.sin(t * 0.08 + i) + 1) / 2);
-    drawPuppet(cg, HEROES[i].look, pose, 30, 58, 1, 1.05);
+    const pose = on ? lerpPose(POSES.win, { ...POSES.win, aF: [140, 40], aB: [130, 40] }, (Math.sin(t * 0.2) + 1) / 2) : lerpPose(POSE_IDLE, POSES.idle2, (Math.sin(t * 0.1 + i) + 1) / 2);
+    if (on) pose.lift = Math.abs(Math.sin(t * 0.2)) * 4;
+    cg.beginPath();
+    cg.ellipse(32, 59, 13, 3, 0, 0, Math.PI * 2);
+    cg.fillStyle = "rgba(60,30,50,0.25)";
+    cg.fill();
+    drawChibi(cg, HEROES[i].look, pose, 31, 59, 1, 1.3, { t: t + i * 40, expr: on ? "happy" : "normal", fanOpen: on });
   });
 }
 
@@ -221,9 +231,8 @@ function confirmPick() {
   if (state !== "select") return;
   sfx.select();
   picks.push(HEROES[selIdx]);
-  const need = 2;
   if (mode === "sagra" && !two) return startGame();
-  if (picks.length < need) {
+  if (picks.length < 2) {
     selIdx = (selIdx + 1) % HEROES.length;
     renderSelect();
     return;
@@ -241,7 +250,7 @@ function startGame() {
   ui.touch.hidden = !isTouch;
   setSfxOn(true);
   pads.forEach((p) => p.clear());
-  startMusic(mode === "sagra" ? "fight" : "fight");
+  startMusic("fight");
   lastPicks = picks.slice();
 }
 let lastPicks: FighterDef[] = [];
@@ -267,14 +276,9 @@ function togglePause() {
 function renderPause() {
   const ps = world.fighters.filter((f) => f.pad >= 0);
   $("pause-info").innerHTML =
-    `${keysHint()}<br><b style="color:#ffd23f">DIFESA + SALTO</b> insieme: Tombolata (quando la cartella è piena)<br>` +
-    ps
-      .map(
-        (p) =>
-          `<div style="margin-top:8px;color:#ffd23f">${p.def.name}</div>` +
-          p.def.specials.map((s) => `<div class="mv"><span class="seq">${SEQ_LABEL[s.seq].map((k) => `<span class="k ${k}">${k}</span>`).join("")}</span><span>${s.label}</span></div>`).join(""),
-      )
-      .join("");
+    `<p class="hint">${keysHint()}</p>` +
+    ps.map((p) => `<div class="who">${p.def.name}${ps.length > 1 ? ` (G${p.pad + 1})` : ""}</div>${movesHtml(p.def)}`).join("") +
+    `<p class="note">Le speciali costano KI (barra azzurra): si ricarica colpendo, parando e col tempo. Pugno, pugno, speciale: le speciali interrompono i colpi normali.</p>`;
 }
 
 async function gameOver() {
@@ -311,7 +315,7 @@ function matchOver() {
   state = "over";
   const w = world.fighters[world.winner];
   $("over-title").textContent = w ? `VINCE ${w.def.name}!` : "PAREGGIO";
-  $("over-sub").textContent = w ? (w.pad < 0 ? "La CPU ti ha suonato." : two ? `Giocatore ${w.pad + 1}, offri tu il vin brulé.` : "Il mercatino è salvo.") : " ";
+  $("over-sub").textContent = w ? (w.pad < 0 ? "La CPU ti ha battuto." : two ? `Giocatore ${w.pad + 1}, offri tu il tè.` : "Il dojo è salvo.") : " ";
   $("final").textContent = `${world.wins[0]} - ${world.wins[1]}`;
   $("final-best").textContent = " ";
   $("final-best").classList.remove("record");
@@ -425,7 +429,7 @@ window.addEventListener("blur", () => {
   if (state === "play") togglePause();
 });
 
-// ---------- tocco: croce analogica + tre tasti ----------
+// ---------- tocco: croce analogica + tre tasti (trascinare A o S verso una direzione = speciale) ----------
 const dpad = $("dpad");
 const knob = $("knob");
 let dpadId: number | null = null;
@@ -450,21 +454,25 @@ function dpadSet(e: PointerEvent) {
     if (oy > 0.38) want.add("down");
     if (oy < -0.38) want.add("up");
   }
-  for (const a of dHeld) if (!want.has(a)) pads[0].up(a);
-  for (const a of want) if (!dHeld.has(a)) pads[0].down(a);
+  for (const a of dHeld) if (!want.has(a)) pads[0].up(`touch-${a}`);
+  for (const a of want) if (!dHeld.has(a)) pads[0].down(`touch-${a}`, a);
   dHeld.clear();
   want.forEach((a) => dHeld.add(a));
 }
 function dpadEnd() {
   dpadId = null;
   knob.style.transform = "";
-  for (const a of dHeld) pads[0].up(a);
+  for (const a of dHeld) pads[0].up(`touch-${a}`);
   dHeld.clear();
 }
 dpad.addEventListener("pointerdown", (e) => {
   initAudio();
   dpadId = e.pointerId;
-  dpad.setPointerCapture(e.pointerId);
+  try {
+    dpad.setPointerCapture(e.pointerId);
+  } catch {
+    /* puntatore già perso */
+  }
   dpadSet(e);
 });
 dpad.addEventListener("pointermove", (e) => {
@@ -473,27 +481,41 @@ dpad.addEventListener("pointermove", (e) => {
 dpad.addEventListener("pointerup", dpadEnd);
 dpad.addEventListener("pointercancel", dpadEnd);
 for (const b of document.querySelectorAll<HTMLButtonElement>("#btns button")) {
-  const act = b.dataset.act!;
+  const act = b.dataset.act as Act;
+  let sx = 0;
+  let sy = 0;
+  let swiped = false;
   const down = (e: PointerEvent) => {
     e.preventDefault();
     initAudio();
-    b.setPointerCapture(e.pointerId);
+    try {
+      b.setPointerCapture(e.pointerId);
+    } catch {
+      /* puntatore già perso */
+    }
     b.classList.add("held");
-    if (act === "t") {
-      // la tombola è difesa + salto insieme
-      pads[0].down("d");
-      pads[0].down("j");
-      setTimeout(() => {
-        pads[0].up("d");
-        pads[0].up("j");
-      }, 60);
-    } else pads[0].down(act as Act);
+    sx = e.clientX;
+    sy = e.clientY;
+    swiped = false;
+    pads[0].down(`btn-${act}`, act);
+  };
+  const move = (e: PointerEvent) => {
+    if (swiped || act === "d" || !b.classList.contains("held")) return;
+    const dx = e.clientX - sx;
+    const dy = e.clientY - sy;
+    if (Math.hypot(dx, dy) < 26) return;
+    swiped = true;
+    const dir: Act = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : dy > 0 ? "down" : "up";
+    pads[0].tap(["d", dir, act]);
+    b.classList.add("swiped");
+    setTimeout(() => b.classList.remove("swiped"), 250);
   };
   const up = () => {
     b.classList.remove("held");
-    if (act !== "t") pads[0].up(act as Act);
+    pads[0].up(`btn-${act}`);
   };
   b.addEventListener("pointerdown", down);
+  b.addEventListener("pointermove", move);
   b.addEventListener("pointerup", up);
   b.addEventListener("pointercancel", up);
   b.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -510,93 +532,86 @@ function frame(now: number) {
   while (acc >= stepDt) {
     acc -= stepDt;
     tick++;
-    if (state === "play" || state === "title" || state === "select" || state === "over") {
-      if (still) {
-        /* copertina: niente simulazione */
-      } else if (demo) {
-        world.step((f) => world.aiCtrl(f));
-        if (world.matchOver) newDemo();
-      } else if (state === "play" || state === "over") {
-        world.step((f) => (auto ? world.aiCtrl(f) : pads[f.pad].read(f.face)));
-      }
+    if (still) {
+      /* copertina: niente simulazione */
+    } else if (demo) {
+      world.step((f) => world.aiCtrl(f));
+      if (world.matchOver) newDemo();
+    } else if (state === "play" || state === "over") {
+      world.step((f) => (auto ? world.aiCtrl(f) : pads[f.pad].read(f.face)));
     }
   }
   drawCards(tick);
+  g.setTransform(view.width / W, 0, 0, view.height / H, 0, 0);
   drawWorld(g, world);
-  if (!demo) drawHud(g, world, best);
-  if (state === "play" && isTouch) {
-    const ready = world.fighters.some((f) => f.pad === 0 && f.card?.ready);
-    if (ui.tbtn.hidden === ready) ui.tbtn.hidden = !ready;
-  }
-  vg.drawImage(screen, 0, 0, view.width, view.height);
+  if (!demo) drawHud(g, world, best, isTouch);
   requestAnimationFrame(frame);
 }
 
-// i font servono anche per le insegne delle bancarelle
-document.fonts.load("8px 'Press Start 2P'").finally(() => {
+document.fonts.load("10px 'Mochiy Pop One'").finally(() => {
   buildStage();
   newDemo();
   showTitle();
   requestAnimationFrame(frame);
 });
 
-// debug/screenshot: accesso al mondo da console, e pilota automatico per i test
+// debug/screenshot: accesso al mondo da console, pilota automatico per i test, scena ferma per la copertina
 let auto = false;
 let still = false;
-// scena ferma per la copertina: i quattro contro i Babbi abusivi, il Gonfiabilone dietro
 function coverScene() {
   const w = new World("sagra", HEROES, false);
   w.banner = null;
   w.queue = [];
-  w.camX = 0;
-  const [bef, zam, non, gin] = w.fighters;
+  w.camX = 270;
+  const [nino, samu, momo, pan] = w.fighters;
   const at = (f: Fighter, x: number, z: number, face: number, move: string, k = 0) => {
     f.x = x;
     f.z = z;
     f.face = face;
     f.pad = -1;
-    f.card = null;
     if (move) {
       w.startMove(f, move);
-      f.mf = f.move!.act + k;
+      f.mf = f.def.moves[move].act + k;
+      f.t = 3;
     }
   };
-  const boss = new Fighter(BOSS, 1, -1, 250, 8);
+  const boss = new Fighter(BOSS, 1, -1, 270 + 250, 6);
   boss.face = -1;
   w.fighters.push(boss);
-  at(bef, 92, 64, 1, "coal", 1);
-  at(zam, 400, 58, -1, "soundWave", 2);
-  at(non, 196, 104, 1, "fin", 1);
-  at(gin, 320, 100, -1, "jab", 1);
+  at(nino, 270 + 70, 70, 1, "shuriken", 1);
+  at(samu, 270 + 405, 56, -1, "dashSlash", 2);
+  at(momo, 270 + 170, 104, 1, "petalStorm", 1);
+  at(pan, 270 + 330, 104, -1, "fin", 1);
+  const bri = new Fighter(ENEMIES.brigante, 1, -1, 270 + 245, 100);
+  bri.state = "fall";
+  bri.y = 30;
+  bri.vy = 2;
+  bri.face = 1;
+  const kap = new Fighter(ENEMIES.kappetto, 1, -1, 270 + 120, 66);
+  kap.state = "hurt";
+  kap.face = -1;
+  w.fighters.push(bri, kap);
   w.texts = [];
-  const babbo = new Fighter(ENEMIES.babbo, 1, -1, 244, 104);
-  babbo.state = "fall";
-  babbo.y = 34;
-  babbo.vy = 2;
-  babbo.face = -1;
-  const elfo = new Fighter(ENEMIES.elfo, 1, -1, 290, 96);
-  elfo.state = "hurt";
-  elfo.hurtBack = false;
-  elfo.face = 1;
-  w.fighters.push(babbo, elfo);
-  w.projs.push({ kind: "coal", x: 150, y: 36, z: 64, vx: 5, vy: 0, vz: 0, grav: 0, team: 0, owner: bef, life: 99, age: 0, r: 5, dz: 10, hb: { from: 0, to: 0, x0: 0, x1: 0, y0: 0, y1: 0, dmg: 0, kbx: 0, kby: 0 }, pierce: false, hitLog: new Set() });
-  w.projs.push({ kind: "wave", x: 352, y: 30, z: 58, vx: -4, vy: 0, vz: 0, grav: 0, team: 0, owner: zam, life: 99, age: 3, r: 10, dz: 10, hb: { from: 0, to: 0, x0: 0, x1: 0, y0: 0, y1: 0, dmg: 0, kbx: 0, kby: 0 }, pierce: true, hitLog: new Set() });
-  w.parts.push({ x: 226, sy: 216 + 104 - 40, vx: 0, vy: 0, g: 0, life: 7, max: 7, col: "#fff3a0", size: 14, kind: "impact" });
-  w.parts.push({ x: 300, sy: 216 + 96 - 34, vx: 0, vy: 0, g: 0, life: 6, max: 7, col: "#ffffff", size: 10, kind: "impact" });
-  w.burst(226, 216 + 104 - 40, 14, "#fff3a0", 3, "spark");
-  w.burst(226, 216 + 104 - 40, 8, "#e8eefc", 2, "snow");
+  w.parts = [];
+  const nh = { from: 0, to: 0, x0: 0, x1: 0, y0: 0, y1: 0, dmg: 0, kbx: 0, kby: 0 };
+  w.projs.push(mkProj("shuriken", 270 + 100, 34, 68, 7, 0, 0, 0, nino, nh, { age: 5 }));
+  w.projs.push(mkProj("petals", 270 + 205, 30, 104, 3.6, 0, 0, 0, momo, nh, { age: 9 }));
+  w.parts.push({ x: 270 + 252, sy: 216 + 100 - 44, vx: 0, vy: 0, g: 0, life: 7, max: 8, col: "#fff3a0", size: 15, kind: "impact", rot: 0.3 });
+  w.parts.push({ x: 270 + 125, sy: 216 + 66 - 30, vx: 0, vy: 0, g: 0, life: 6, max: 8, col: "#ffffff", size: 11, kind: "impact", rot: 1 });
+  w.burst(270 + 252, 216 + 100 - 44, 14, "#fff3a0", 3, "spark");
+  w.burst(270 + 252, 216 + 100 - 44, 8, "#ffb3cc", 2.4, "petal");
   for (let i = 0; i < 4; i++) w.updateParts();
-  w.text(214, 216 + 104 - 74, "SBAM!", "#ffd23f", 8, 99);
+  w.text(270 + 250, 216 + 100 - 80, "DON!", "#ffd23f", 12, 99);
   world = w;
   demo = true;
   still = true;
 }
 Object.assign(window, {
-  rissaCover: coverScene,
-  rissaPads: () => pads,
-  rissa: () => world,
-  rissaAuto: (v: boolean) => (auto = v),
-  rissaSim: (n: number) => {
+  dojoCover: coverScene,
+  dojoPads: () => pads,
+  dojo: () => world,
+  dojoAuto: (v: boolean) => (auto = v),
+  dojoSim: (n: number) => {
     for (let i = 0; i < n && !world.over && !world.matchOver; i++) world.step((f) => world.aiCtrl(f));
     return world;
   },
