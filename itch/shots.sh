@@ -20,7 +20,7 @@ ab open $URL
 ab eval 'localStorage.clear(); localStorage.setItem("botte-da-dojo-muted","1"); 1'
 ab open $URL
 sleep 3.5
-ab eval 'dojoCover(); const s=document.createElement("style"); s.textContent="#hudbtns,.menu,#title-board{display:none!important} #title{background:linear-gradient(rgba(59,36,64,0.5),rgba(59,36,64,0) 42%)!important;justify-content:flex-start!important;padding-top:18px!important;gap:10px!important} .logo .a{font-size:30px!important} .logo .b{font-size:84px!important} .hanko{font-size:17px!important} .tag{font-size:12px!important} canvas#game{width:667px!important;height:500px!important;left:-18px!important;top:0!important}"; document.head.append(s); document.activeElement.blur(); 1'
+ab eval 'dojoCover(); const s=document.createElement("style"); s.textContent="#hudbtns,.menu,#title-board{display:none!important} #title{background:linear-gradient(rgba(59,36,64,0.5),rgba(59,36,64,0) 42%)!important;justify-content:flex-start!important;padding-top:18px!important;gap:10px!important} .logo .a{font-size:30px!important} .logo .b{font-size:80px!important} .hanko{font-size:17px!important} .tag{font-size:12px!important} canvas#game{width:820px!important;height:615px!important;left:-95px!important;top:-88px!important}"; document.head.append(s); document.activeElement.blur(); 1'
 sleep 0.8
 ab screenshot "$PWD/itch/cover.png"
 
@@ -40,8 +40,8 @@ sleep 6.5
 ab screenshot "$OUT/03-assedio.png"
 
 # avanti veloce fino al Darumone
-ab eval '(()=>{const w=dojo(); let i=0; while(i<60*60*10 && !(w.bossRef && w.bossRef.x>w.camX+150 && w.bossRef.x<w.camX+340)){ w.step(f=>w.aiCtrl(f)); for (const p of w.fighters) if (p.pad>=0) { p.hp=p.maxHp; p.mp=p.maxMp; } i++; } return 1})()'
-sleep 2.2
+ab eval '(()=>{const w=dojo(); let i=0; while(i<60*60*10 && !(w.bossRef && w.bossRef.x>w.camX+150 && w.bossRef.x<w.camX+340)){ w.step(f=>w.aiCtrl(f)); for (const p of w.fighters) if (p.pad>=0) { p.hp=p.maxHp; p.mp=p.maxMp; } i++; } const b=w.bossRef; b.hp=b.maxHp*0.45; b.bossAct="blast"; b.timer=22; b.spinA=0; const p=w.fighters.find(f=>f.pad>=0); p.x=b.x-130; p.z=b.z; p.face=1; return 1})()'
+sleep 0.9
 ab screenshot "$OUT/04-darumone.png"
 
 # sfida 1 contro 1
