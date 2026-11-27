@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <title>Rissa al Mercatino</title>
+    <meta name="description" content="Picchiaduro di Natale in piazza: Befana, Zampognaro, Nonna Pina e il pasticcere contro i Babbi Natale abusivi." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --ink: #120e1a;
+        --night: #141a3a;
+        --paper: #f4e3b5;
+        --gold: #ffd23f;
+        --red: #d43a3a;
+        --green: #2e8b57;
+        --blue: #3a6ec0;
+        --u: 1px;
+      }
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: var(--ink);
+        touch-action: none;
+        -webkit-user-select: none;
+        user-select: none;
+        font-family: "Press Start 2P", monospace;
+        color: #fff;
+      }
+      [hidden] { display: none !important; }
+      canvas#game { position: fixed; display: block; background: #0b1030; }
+      button {
+        font: inherit;
+        cursor: pointer;
+        color: var(--ink);
+        background: var(--paper);
+        border: 3px solid var(--ink);
+        box-shadow: 0 4px 0 var(--ink), inset 0 -3px 0 rgba(0, 0, 0, 0.18);
+        padding: 10px 14px;
+        font-size: 12px;
+        line-height: 1.3;
+        touch-action: manipulation;
+      }
+      button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+      button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+      #hudbtns { position: fixed; display: flex; gap: 6px; z-index: 5; }
+      #hudbtns button { font-size: 10px; padding: 6px 8px; min-width: 36px; min-height: 32px; box-shadow: 0 2px 0 var(--ink); }
+
+      .screen {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        padding: max(12px, env(safe-area-inset-top)) 16px max(12px, env(safe-area-inset-bottom));
+        background: rgba(10, 8, 30, 0.55);
+        text-align: center;
+        overflow-y: auto;
+      }
+      .logo { margin: 0; line-height: 1.05; }
+      .logo span { display: block; text-shadow: 3px 3px 0 var(--ink), -2px -2px 0 var(--ink), 2px -2px 0 var(--ink), -2px 2px 0 var(--ink), 0 6px 0 #7a1f1f; }
+      .logo .a { font-size: clamp(18px, 4vw, 30px); color: var(--paper); }
+      .logo .b { font-size: clamp(30px, 8vw, 58px); color: var(--gold); letter-spacing: 0.02em; }
+      .tag { margin: 0; font-size: 10px; color: #fff; background: var(--red); border: 3px solid var(--ink); padding: 6px 10px; }
+      .menu { display: grid; gap: 8px; width: min(380px, 100%); }
+      .big { font-size: 14px; background: var(--gold); padding: 12px 14px; }
+      .big.alt { background: #9fd8ff; }
+      .menu small, .note { font-size: 8px; color: #cfd6ff; line-height: 1.7; }
+      .two { display: flex; gap: 8px; align-items: center; justify-content: center; font-size: 9px; cursor: pointer; padding: 4px; }
+      .two input { width: 18px; height: 18px; accent-color: var(--gold); }
+      .nick input {
+        width: 100%;
+        font: 16px "Press Start 2P", monospace;
+        font-size: max(16px, 12px);
+        text-align: center;
+        border: 3px solid var(--ink);
+        background: #fff8e6;
+        color: var(--ink);
+        padding: 8px;
+        -webkit-user-select: text;
+        user-select: text;
+        border-radius: 0;
+      }
+      .nick input::placeholder { color: #9a8a6a; font-size: 10px; }
+      .hint { font-size: 8px; line-height: 1.9; color: #fff; margin: 0; }
+      .hint b { color: var(--gold); font-weight: 400; }
+      .panel { background: rgba(14, 12, 34, 0.86); border: 3px solid var(--paper); padding: 10px 12px; }
+      .board { list-style: none; margin: 6px 0 0; padding: 0; font-size: 9px; min-width: 180px; }
+      .board li { display: grid; grid-template-columns: 2.2em 1fr auto; gap: 8px; padding: 3px 0; text-align: left; }
+      .board li span { color: #9aa0c8; }
+      .board li em { font-style: normal; color: var(--gold); }
+      .board li.me { color: #7dff6a; }
+      .board li.empty { display: block; color: #9aa0c8; font-size: 8px; text-align: center; }
+      .board-head { font-size: 10px; color: var(--gold); }
+      #title-board { position: fixed; left: 16px; bottom: 16px; }
+      @media (max-width: 900px), (max-height: 600px) { #title-board { display: none; } }
+
+      /* scelta personaggio */
+      #sel-title { margin: 0; font-size: clamp(12px, 2.6vw, 18px); color: var(--gold); text-shadow: 2px 2px 0 var(--ink); }
+      .cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: min(640px, 100%); }
+      .card { padding: 6px 4px 8px; display: grid; justify-items: center; gap: 4px; background: #2b2f5c; color: #fff; font-size: 8px; }
+      .card canvas { width: 100%; max-width: 110px; aspect-ratio: 1; image-rendering: pixelated; }
+      .card.on { background: var(--gold); color: var(--ink); }
+      .card.taken { opacity: 0.55; }
+      #info { width: min(640px, 100%); text-align: left; font-size: 9px; line-height: 1.8; }
+      #info h3 { margin: 0 0 2px; font-size: 12px; color: var(--gold); font-weight: 400; }
+      #info p { margin: 0 0 6px; color: #dfe3ff; }
+      .moves { display: grid; gap: 4px; }
+      .mv { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; }
+      .seq { display: inline-flex; gap: 2px; }
+      .k { display: inline-block; min-width: 18px; text-align: center; padding: 3px 3px 2px; border: 2px solid var(--ink); background: #4a4a5e; color: #fff; font-size: 8px; }
+      .k.D { background: var(--blue); }
+      .k.A { background: var(--red); }
+      .k.S { background: var(--green); }
+      .mv i { font-style: normal; color: #9aa0c8; }
+      .stats { display: flex; gap: 14px; flex-wrap: wrap; color: #cfd6ff; font-size: 8px; margin-bottom: 6px; }
+      .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+      #pause h2, #over h2 { margin: 0; font-size: clamp(22px, 5vw, 40px); color: var(--gold); text-shadow: 3px 3px 0 var(--ink); font-weight: 400; }
+      .result { display: grid; gap: 6px; min-width: min(340px, 100%); font-size: 10px; }
+      #final { font-size: 30px; color: #fff; }
+      #final-best.record { color: #7dff6a; animation: pulse 0.5s ease-in-out infinite alternate; }
+      @keyframes pulse { to { transform: scale(1.08); } }
+      #pause .panel { font-size: 9px; line-height: 1.9; text-align: left; max-width: 560px; }
+
+      /* comandi touch */
+      #touch { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; pointer-events: none; }
+      #dpad {
+        position: absolute;
+        left: max(14px, env(safe-area-inset-left));
+        bottom: max(18px, env(safe-area-inset-bottom));
+        width: 150px;
+        height: 150px;
+        border-radius: 50%;
+        background: rgba(244, 227, 181, 0.16);
+        border: 3px solid rgba(244, 227, 181, 0.5);
+        pointer-events: auto;
+        touch-action: none;
+      }
+      #dpad::before, #dpad::after { content: ""; position: absolute; background: rgba(244, 227, 181, 0.35); }
+      #dpad::before { left: 50%; top: 14px; bottom: 14px; width: 40px; transform: translateX(-50%); }
+      #dpad::after { top: 50%; left: 14px; right: 14px; height: 40px; transform: translateY(-50%); }
+      #knob { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; border-radius: 50%; background: var(--paper); border: 3px solid var(--ink); z-index: 1; }
+      #btns { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); width: 190px; height: 160px; pointer-events: none; }
+      #btns button { position: absolute; width: 70px; height: 70px; border-radius: 50%; font-size: 18px; padding: 0; color: #fff; pointer-events: auto; touch-action: none; box-shadow: 0 4px 0 var(--ink); }
+      #btns button small { display: block; font-size: 6px; margin-top: 3px; }
+      #btns .a { right: 0; bottom: 40px; background: var(--red); }
+      #btns .s { right: 64px; bottom: 0; background: var(--green); }
+      #btns .d { right: 92px; bottom: 76px; background: var(--blue); }
+      #btns .t { right: 0; bottom: 122px; width: 110px; height: 34px; border-radius: 0; font-size: 9px; background: var(--gold); color: var(--ink); animation: pulse 0.4s infinite alternate; }
+      #btns button.held { filter: brightness(1.4); transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+      body.landscape-touch #touch { opacity: 0.75; }
+    </style>
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+
+    <div id="hudbtns">
+      <button id="mute" type="button" aria-label="Audio">♪ ON</button>
+      <button id="pausebtn" type="button" aria-label="Pausa">II</button>
+    </div>
+
+    <div id="title" class="screen">
+      <h1 class="logo"><span class="a">RISSA AL</span><span class="b">MERCATINO</span></h1>
+      <p class="tag">Picchiaduro di Natale in piazza</p>
+      <div class="menu">
+        <button id="go-sagra" class="big" type="button">SAGRA DELLA RISSA</button>
+        <small>Ondate di Babbi Natale abusivi. Ogni 5 arriva il Gonfiabilone.</small>
+        <button id="go-sfida" class="big alt" type="button">SFIDA 1 CONTRO 1</button>
+        <label class="two"><input type="checkbox" id="two" /> 2 giocatori, stessa tastiera</label>
+        <form id="nick" class="nick" autocomplete="off">
+          <input id="nick-input" maxlength="16" placeholder="il tuo nick (facoltativo)" enterkeyhint="done" spellcheck="false" aria-label="Nick" />
+        </form>
+        <p class="hint" id="keys-hint">
+          <b>Frecce/WASD</b> muovi · doppio tocco corri<br />
+          <b>J</b> attacca · <b>K</b> salta · <b>L</b> difendi<br />
+          Speciali: <b>Difesa → Attacco</b> (D→A) e simili<br />
+          <b>M</b> audio · <b>P</b> pausa
+        </p>
+        <p class="note">Il nick lo vede solo Davide, la classifica pubblica è anonima.</p>
+      </div>
+      <div id="title-board" class="panel">
+        <div class="board-head">CLASSIFICA SAGRA</div>
+        <ol id="board-title" class="board"></ol>
+      </div>
+    </div>
+
+    <div id="select" class="screen" hidden>
+      <h2 id="sel-title">GIOCATORE 1: SCEGLI</h2>
+      <div id="cards" class="cards"></div>
+      <div id="info" class="panel"></div>
+      <div class="row">
+        <button id="sel-back" type="button">INDIETRO</button>
+        <button id="sel-go" class="big" type="button">CONFERMA</button>
+      </div>
+    </div>
+
+    <div id="pause" class="screen" hidden>
+      <h2>PAUSA</h2>
+      <div class="panel" id="pause-info"></div>
+      <div class="row">
+        <button id="resume" class="big" type="button">CONTINUA</button>
+        <button id="quit" type="button">MENU</button>
+      </div>
+    </div>
+
+    <div id="over" class="screen" hidden>
+      <h2 id="over-title">K.O.</h2>
+      <div class="panel result">
+        <div id="over-sub">&nbsp;</div>
+        <div id="final">0</div>
+        <div id="final-best">Record 0</div>
+        <div id="over-stats">&nbsp;</div>
+        <div id="rank">&nbsp;</div>
+        <div id="over-board-wrap">
+          <div class="board-head">CLASSIFICA</div>
+          <ol id="board-over" class="board"></ol>
+        </div>
+      </div>
+      <div class="row">
+        <button id="retry" class="big" type="button">RIPROVA</button>
+        <button id="menu" type="button">MENU</button>
+      </div>
+    </div>
+
+    <div id="touch" hidden>
+      <div id="dpad"><div id="knob"></div></div>
+      <div id="btns">
+        <button class="t" data-act="t" type="button" hidden>TOMBOLA!</button>
+        <button class="d" data-act="d" type="button">D<small>difesa</small></button>
+        <button class="s" data-act="j" type="button">S<small>salta</small></button>
+        <button class="a" data-act="a" type="button">A<small>attacca</small></button>
+      </div>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
