@@ -456,18 +456,7 @@ export class World {
       return this.physics(f);
     }
     if (ground) {
-      if (c.special) {
-        const sp = d.specials.find((s) => s.seq === c.special!.seq);
-        if (sp) {
-          const m = d.moves[sp.move];
-          if (f.mp >= (m.mp ?? 0)) {
-            if (c.special.dirX) f.face = c.special.dirX;
-            f.mp -= m.mp ?? 0;
-            this.startMove(f, sp.move);
-            return this.physics(f);
-          } else if (f.pad >= 0) this.text(f.x, this.sy(f) - 50, "POCA ENERGIA", "#7fb6ff", 6, 40);
-        }
-      }
+      if (this.trySpecial(f, c)) return this.physics(f);
       if (c.aP) {
         if (f.hold) this.startMove(f, "throw");
         else {
@@ -668,8 +657,10 @@ export class World {
       }
     }
     if (m.spawn === "soup" && k > m.act && k % 6 === 0) this.burst(f.x + f.face * 8, this.sy(f) - 36, 1, "#e8eefc", 0.6, "steam");
-    if (c.aP && m.chain && k >= m.act - 2) f.chainQueued = true;
     const lastHit = m.hits ? Math.max(...m.hits.map((h) => h.to)) : m.act;
+    // una speciale può interrompere il recupero dei pugni normali
+    if (c.special && !m.mp && !m.air && k > lastHit && this.trySpecial(f, c)) return;
+    if (c.aP && m.chain && k >= m.act - 2) f.chainQueued = true;
     const canChain = f.chainQueued && m.chain && (m.chain !== "fin" || f.moveHit);
     if (canChain && k >= lastHit + 2) {
       this.startMove(f, m.chain!);
@@ -686,6 +677,21 @@ export class World {
       }
       f.t = 0;
     }
+  }
+
+  trySpecial(f: Fighter, c: Ctrl) {
+    if (!c.special) return false;
+    const sp = f.def.specials.find((s) => s.seq === c.special!.seq);
+    if (!sp) return false;
+    const m = f.def.moves[sp.move];
+    if (f.mp < (m.mp ?? 0)) {
+      if (f.pad >= 0) this.text(f.x, this.sy(f) - 50, "POCA ENERGIA", "#7fb6ff", 6, 40);
+      return false;
+    }
+    if (c.special.dirX) f.face = c.special.dirX;
+    f.mp -= m.mp ?? 0;
+    this.startMove(f, sp.move);
+    return true;
   }
 
   nearItem(f: Fighter) {
@@ -825,6 +831,12 @@ export class World {
     if (t.hp <= 0 && !t.boss) {
       t.hp = 0;
       if (t.pad < 0) sfx.ko();
+      // ultimo nemico dell'ondata: rallentatore
+      if (this.mode === "sagra" && t.team === 1 && !this.queue.length && !this.fighters.some((e) => e.team === 1 && e !== t && e.alive)) {
+        this.slow = 48;
+        this.flashT = 6;
+        this.flashCol = "#ffffff";
+      }
       if (this.mode === "sagra" && t.team === 1) this.score += (t.def.score ?? 100) * this.wave;
     }
     return true;
@@ -1245,7 +1257,7 @@ export class World {
     }
     if (!["idle", "walk", "run", "defend", "jump"].includes(f.state)) return c;
     // parata quando l'avversario attacca da vicino
-    if (t.state === "attack" && adx < 46 && Math.abs(dz) < 14 && f.state !== "jump" && rnd() < (hero ? 0.06 : 0.025) * difficulty) {
+    if (t.state === "attack" && adx < 46 && Math.abs(dz) < 14 && f.state !== "jump" && rnd() < (hero ? 0.035 : 0.025) * difficulty) {
       f.face = Math.sign(dx) || 1;
       ai.hold = 18;
       c.d = true;

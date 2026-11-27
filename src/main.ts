@@ -593,6 +593,7 @@ function coverScene() {
 }
 Object.assign(window, {
   rissaCover: coverScene,
+  rissaPads: () => pads,
   rissa: () => world,
   rissaAuto: (v: boolean) => (auto = v),
   rissaSim: (n: number) => {

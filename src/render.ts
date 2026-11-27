@@ -310,6 +310,33 @@ export function drawWorld(g: CanvasRenderingContext2D, w: World) {
 }
 
 // ---------- HUD ----------
+// tasto a schermo: lettera su colore del tasto, oppure freccia in pixel (il font non ha le frecce)
+const KEY_COL: Record<string, string> = { D: "#3a6ec0", A: "#c0392b", S: "#2e8b57" };
+function keyChip(g: CanvasRenderingContext2D, k: string, x: number, y: number) {
+  const col = KEY_COL[k] ?? "#4a4a5e";
+  g.fillStyle = OUT;
+  g.fillRect(x - 1, y - 1, 13, 13);
+  g.fillStyle = col;
+  g.fillRect(x, y, 11, 11);
+  const arrows: Record<string, number> = { "→": 0, R: 0, "↓": 1, N: 1, "←": 2, L: 2, "↑": 3, U: 3 };
+  const a = arrows[k];
+  if (a === undefined) {
+    txt(g, k, x + 6, y + 2, "#ffffff", 8, "center", col);
+    return;
+  }
+  g.fillStyle = "#ffffff";
+  // freccia verso destra su griglia 7x7, poi ruotata
+  const px = [
+    [0, 3], [1, 3], [2, 3], [3, 3], [4, 3], [5, 3], [6, 3],
+    [4, 1], [5, 2], [4, 5], [5, 4], [3, 0], [3, 6],
+  ];
+  for (const [u, v] of px) {
+    let X = u;
+    let Y = v;
+    for (let r = 0; r < a; r++) [X, Y] = [6 - Y, X];
+    g.fillRect(x + 2 + X, y + 2 + Y, 1, 1);
+  }
+}
 const portraits = new Map<string, HTMLCanvasElement>();
 function portrait(f: Fighter) {
   let c = portraits.get(f.def.id);
@@ -379,17 +406,11 @@ function panel(g: CanvasRenderingContext2D, w: World, f: Fighter, x: number, rig
 function chips(g: CanvasRenderingContext2D, w: World, padIdx: number, x: number, y: number, right: boolean) {
   const p = pads[padIdx];
   const toks = p.buf.filter((t) => p.frame - t.f < 70);
-  const map: Record<string, [string, string]> = { D: ["D", "#3a6ec0"], A: ["A", "#c0392b"], S: ["S", "#2e8b57"], L: ["←", "#4a4a5e"], R: ["→", "#4a4a5e"], U: ["↑", "#4a4a5e"], N: ["↓", "#4a4a5e"] };
   let cx = right ? W - x - toks.length * 13 : x;
   for (const t of toks) {
-    const [s, col] = map[t.k];
     const age = p.frame - t.f;
     g.globalAlpha = age > 50 ? 1 - (age - 50) / 20 : 1;
-    g.fillStyle = OUT;
-    g.fillRect(cx - 1, y - 1, 13, 13);
-    g.fillStyle = col;
-    g.fillRect(cx, y, 11, 11);
-    txt(g, s, cx + 6, y + 2, "#ffffff", 8, "center", col);
+    keyChip(g, t.k, cx, y);
     cx += 13;
   }
   g.globalAlpha = 1;
@@ -405,6 +426,24 @@ export function drawHud(g: CanvasRenderingContext2D, w: World, best: number) {
     txt(g, `ONDATA ${w.wave}`, cx, ps[1] ? 48 : 9, "#ffd23f", 8, "center");
     txt(g, String(w.score).padStart(6, "0"), cx, ps[1] ? 58 : 21, "#ffffff", 8, "center");
     if (!ps[1]) txt(g, `REC ${best}`, cx, 32, "#a8b0d8", 8, "center");
+    const left = w.queue.length + w.fighters.filter((f) => f.team === 1 && f.alive).length;
+    if (left && !w.waveGap) txt(g, `NEMICI ${left}`, cx, ps[1] ? 68 : 43, "#ff8a8a", 8, "center");
+    // promemoria delle speciali nei primi secondi
+    if (w.wave === 1 && w.frame < 60 * 12 && ps[0]) {
+      const p = ps[0];
+      const k = w.frame > 60 * 10 ? (w.frame % 8 < 4 ? 0 : 1) : 1;
+      if (k) {
+        p.def.specials.forEach((sp, i) => {
+          const y = H - 46 + i * 14;
+          let x = 8;
+          for (const key of SEQ_LABEL[sp.seq]) {
+            keyChip(g, key, x, y);
+            x += 13;
+          }
+          txt(g, sp.label, x + 4, y + 2, "#ffffff", 8);
+        });
+      }
+    }
   } else {
     const [a, b] = w.fighters;
     if (a) panel(g, w, a, 5, false);
