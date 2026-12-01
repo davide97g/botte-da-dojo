@@ -21,7 +21,7 @@ Copertina e screenshot: `itch/shots.sh` (copertina in `itch/cover.png`, screensh
 **Description**
 
 ```
-Giorno N di "Videogiochi della mia infanzia": per tutto dicembre rifaccio un gioco a cui giocavo da piccolo, uno al giorno, fino a capodanno. Tutti i giochi: https://videogiochi.davideghiotto.it
+Giorno 3 di "Videogiochi della mia infanzia": per tutto dicembre rifaccio un gioco a cui giocavo da piccolo, uno al giorno, fino a capodanno. Tutti i giochi: https://videogiochi.davideghiotto.it
 
 BOTTE DA DOJO
 Un dojo tra bambù e ciliegi in fiore è sotto assedio: briganti col fagotto, kappetti, tenguini che tirano piume e onini con la clava. Difendilo con quattro combattenti piccoli piccoli e cinque mosse speciali a testa. Ogni cinque ondate arriva il Darumone, una daruma gigante che rotola, salta e sputa fuoco.
