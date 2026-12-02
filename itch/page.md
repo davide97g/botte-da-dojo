@@ -39,7 +39,7 @@ MODALITÀ
 Assedio al dojo: ondate infinite e classifica. Sfida 1 contro 1: al meglio dei tre round contro la CPU o contro un amico sulla stessa tastiera.
 
 CLASSIFICA
-Prima di giocare scegli un nick (o lascialo vuoto). La classifica pubblica è anonima, il nick lo vedo solo io.
+Prima di giocare scegli un nick (o lascialo vuoto): il nick compare in classifica, senza nick sei "Allievo #TAG".
 
 COMANDI
 Frecce o WASD per muoverti (doppio tocco per correre), Spazio attacca, Shift salta, Ctrl difende (anche J, K, L). Su Mac Ctrl + frecce lo prende il sistema: con Ctrl tenuto muoviti con WASD e attacca con J, oppure premi i tasti in fila, oppure tieni L come Difesa. Raccogli e lancia gli oggetti con Attacco. M audio, P pausa.

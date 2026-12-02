@@ -5,7 +5,7 @@ import { type Act, keyDown, keyUp, pads, setTwoPlayers } from "./input";
 import { POSE_IDLE, drawChibi, lerpPose } from "./puppet";
 import { drawHud, drawWorld } from "./render";
 import { BOSS, ENEMIES, HEROES, POSES, SEQ_LABEL, type FighterDef, type Seq } from "./roster";
-import { board, player, setNick, submit, type Board } from "./scores";
+import { board, displayName, player, setNick, submit, type Board, type Row } from "./scores";
 import { buildStage } from "./stage";
 
 // ---------- tela: il gioco ragiona in 480x360 e disegna alla risoluzione vera dello schermo ----------
@@ -126,7 +126,7 @@ function showTitle() {
   setSfxOn(false);
   if (!demo) newDemo();
   startMusic("menu");
-  refreshBoard($("board-title"));
+  refreshBoard("title");
 }
 
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
@@ -298,19 +298,22 @@ async function gameOver() {
   $("over-title").textContent = "K.O.";
   $("over-sub").textContent = `Caduto all'ondata ${world.wave}`;
   $("final").textContent = String(score);
-  $("final-best").textContent = rec ? "NUOVO RECORD!" : `Record ${best}`;
-  $("final-best").classList.toggle("record", rec);
+  $("score-top").classList.remove("solo");
+  $("best-box").hidden = false;
+  $("best-label").textContent = rec ? "NUOVO RECORD!" : "RECORD";
+  $("final-best").textContent = String(best);
+  $("best-box").classList.toggle("record", rec);
   $("over-stats").textContent = `Combo migliore: ${combo} colpi`;
-  $("rank").textContent = " ";
   $("over-board-wrap").hidden = false;
   $("retry").textContent = "RIPROVA";
   show(ui.over);
   ui.touch.hidden = true;
+  $("podium-over").innerHTML = "";
   $("board-over").innerHTML = "";
+  $("next-over").textContent = "";
   stopMusic();
-  const rank = await submit(score, world.wave, combo);
-  $("rank").textContent = rank ? `Sei ${rank}° in classifica` : " ";
-  refreshBoard($("board-over"));
+  await submit(score, world.wave, combo);
+  refreshBoard("over");
 }
 
 function matchOver() {
@@ -321,10 +324,9 @@ function matchOver() {
   $("over-title").textContent = w ? `VINCE ${w.def.name}!` : "PAREGGIO";
   $("over-sub").textContent = w ? (w.pad < 0 ? "La CPU ti ha battuto." : two ? `Giocatore ${w.pad + 1}, offri tu il tè.` : "Il dojo è salvo.") : " ";
   $("final").textContent = `${world.wins[0]} - ${world.wins[1]}`;
-  $("final-best").textContent = " ";
-  $("final-best").classList.remove("record");
+  $("score-top").classList.add("solo");
+  $("best-box").hidden = true;
   $("over-stats").textContent = " ";
-  $("rank").textContent = " ";
   $("over-board-wrap").hidden = true;
   $("retry").textContent = "RIVINCITA";
   show(ui.over);
@@ -334,13 +336,49 @@ function matchOver() {
   stopMusic();
 }
 
-async function refreshBoard(el: HTMLElement) {
-  const b: Board | null = await board(5);
+// ---------- classifica: podio dei primi 3, lista sotto, la tua riga in fondo se sei più giù ----------
+const esc = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+function nameHtml(r: { tag: string; name: string | null }, me: boolean) {
+  const n = `<span class="${r.name?.trim() ? "" : "anon"}">${esc(displayName(r))}</span>`;
+  return me ? `${n}<i class="pill">TU</i>` : n;
+}
+function podHtml(r: Row | undefined, place: 1 | 2 | 3) {
+  if (!r) return "<div></div>";
+  return (
+    `<div class="pod p${place}${r.me ? " me" : ""}">${place === 1 ? '<i class="crown"></i>' : ""}` +
+    `<div class="who">${nameHtml(r, !!r.me)}</div><div class="pts">${r.score}</div><div class="blk">${place}</div></div>`
+  );
+}
+function rowHtml(r: { rank: number | null; tag: string; name: string | null; score: number }, me: boolean) {
+  return `<li class="${me ? "me" : ""}"><span>${r.rank ?? "–"}°</span><b>${nameHtml(r, me)}</b><em>${r.score}</em></li>`;
+}
+
+async function refreshBoard(where: "title" | "over") {
+  const pod = $(`podium-${where}`);
+  const list = $(`board-${where}`);
+  const next = where === "over" ? $("next-over") : null;
+  const b: Board | null = await board(10);
   if (!b || !b.rows.length) {
-    el.innerHTML = `<li class="empty">${b ? "Ancora nessuno. Sii il primo!" : "Classifica offline"}</li>`;
+    pod.innerHTML = "";
+    list.innerHTML = `<li class="empty">${b ? "Ancora nessuno. Sii il primo!" : "Classifica offline"}</li>`;
+    if (next) next.textContent = "";
     return;
   }
-  el.innerHTML = b.rows.map((r) => `<li class="${r.me ? "me" : ""}"><span>${r.rank}.</span><b>${r.me ? "TU" : r.tag}</b><em>${r.score}</em></li>`).join("");
+  const [r1, r2, r3] = b.rows;
+  pod.innerHTML = podHtml(r2, 2) + podHtml(r1, 1) + podHtml(r3, 3);
+  // fine partita: almeno fino al 6°, fino al 10° se lo schermo è alto; titolo: 4° e 5°
+  const upTo = where === "title" ? 5 : window.innerHeight >= 740 ? 10 : 6;
+  const shown = b.rows.slice(3, upTo);
+  const inView = b.rows.slice(0, upTo).some((r) => r.me);
+  let html = shown.map((r) => rowHtml(r, !!r.me)).join("");
+  if (b.me && b.me.rank && !inView) html += `<li class="gap">···</li>` + rowHtml(b.me, true);
+  list.innerHTML = html;
+  if (next) {
+    if (!b.me || !b.me.rank) next.textContent = "";
+    else if (b.me.rank === 1) next.textContent = "Sei in testa!";
+    else if (b.next) next.textContent = `+${b.next.score - b.me.score + 1} punti e superi "${displayName(b.next)}" (${b.next.rank}°)`;
+    else next.textContent = "";
+  }
 }
 
 // ---------- bottoni ----------

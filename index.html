@@ -113,15 +113,49 @@
       .hint b { color: var(--gold); font-weight: 400; }
       #keys-hint { background: rgba(46, 29, 44, 0.62); border-radius: 14px; padding: 6px 12px; }
       .panel { background: rgba(46, 29, 44, 0.86); border: 3px solid var(--pink2); border-radius: 16px; padding: 10px 14px; }
-      .board { list-style: none; margin: 6px 0 0; padding: 0; font-size: 10px; min-width: 180px; }
-      .board li { display: grid; grid-template-columns: 2.2em 1fr auto; gap: 8px; padding: 3px 0; text-align: left; }
+      /* classifica: podio + lista */
+      .board { list-style: none; margin: 0; padding: 4px 0 0; font-size: 10px; min-width: 180px; border-top: 3px dashed rgba(255, 214, 228, 0.35); }
+      .board:empty { display: none; }
+      .board li { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 3px 6px; text-align: left; border-radius: 10px; }
       .board li span { color: #c9b0c8; }
+      .board li b { font-weight: 400; display: flex; align-items: center; min-width: 0; }
+      .board li b > span, .pod .who > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
       .board li em { font-style: normal; color: var(--gold); }
-      .board li.me { color: #7dff9a; }
+      .board li.gap { display: block; text-align: center; color: #c9b0c8; letter-spacing: 0.3em; padding: 0; }
+      .board li.me { background: var(--paper); color: var(--ink); border: 2px solid var(--ink); box-shadow: 0 2px 0 var(--ink); margin: 2px 0; }
+      .board li.me span { color: var(--ink); }
+      .board li.me em { color: var(--red); }
       .board li.empty { display: block; color: #c9b0c8; font-size: 9px; text-align: center; }
+      .anon { color: #d8bfd4; }
+      .board li.me .anon { color: #7a5f74; }
+      .pill { display: inline-block; font-size: 8px; line-height: 1; color: var(--ink); background: var(--pink); border: 2px solid var(--ink); border-radius: 999px; padding: 2px 5px 1px; margin-left: 4px; vertical-align: 1px; flex: none; font-style: normal; }
       .board-head { font-size: 11px; color: var(--pink); }
-      #title-board { position: fixed; left: 16px; bottom: 16px; }
-      @media (max-width: 900px), (max-height: 600px) { #title-board { display: none; } }
+      .podium { display: grid; grid-template-columns: 1fr 1.15fr 1fr; align-items: end; gap: 6px; padding: 6px 2px 0; }
+      .podium:empty { display: none; }
+      .pod { text-align: center; min-width: 0; }
+      .pod .who { font-size: 10px; display: flex; justify-content: center; align-items: center; min-width: 0; color: #fff; }
+      .pod .pts { font-size: 13px; color: var(--gold); text-shadow: 1px 1px 0 var(--ink); }
+      .pod .blk { margin-top: 4px; border: 3px solid var(--ink); border-bottom: 0; border-radius: 12px 12px 0 0; display: grid; place-items: center; font-size: 22px; color: #fff; box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.12), inset 0 4px 0 rgba(255, 255, 255, 0.35); text-shadow: 2px 2px 0 var(--ink), -1px -1px 0 var(--ink), 2px -1px 0 var(--ink), -1px 2px 0 var(--ink); }
+      .pod.p1 .blk { height: 70px; background: var(--gold); }
+      .pod.p2 .blk { height: 50px; background: #c9cce0; }
+      .pod.p3 .blk { height: 36px; background: #e09a5f; }
+      .pod.me .who { color: #7dff9a; }
+      .crown { display: block; width: 26px; height: 16px; margin: 0 auto 2px; background: var(--gold); border: 2px solid var(--ink); border-radius: 2px 2px 4px 4px; clip-path: polygon(0 100%, 0 0, 25% 45%, 50% 0, 75% 45%, 100% 0, 100% 100%); }
+      .next { font-size: 9px; color: #7dff9a; line-height: 1.6; padding-top: 4px; }
+      .next:empty { display: none; }
+      #title-board { position: fixed; left: 16px; bottom: 16px; width: 290px; display: grid; gap: 4px; }
+      #title-board .podium { gap: 4px; }
+      #title-board .pod .who { font-size: 9px; }
+      #title-board .pod .pts { font-size: 11px; }
+      #title-board .pod .blk { font-size: 15px; border-width: 2px; border-radius: 9px 9px 0 0; }
+      #title-board .pod.p1 .blk { height: 40px; }
+      #title-board .pod.p2 .blk { height: 28px; }
+      #title-board .pod.p3 .blk { height: 20px; }
+      #title-board .crown { width: 18px; height: 11px; }
+      #title-board .board { font-size: 9px; min-width: 0; }
+      #title-board .board li { padding: 2px 6px; }
+      @media (max-width: 900px) { #title-board { position: static; width: min(400px, 100%); flex: none; } }
+      @media (max-height: 600px) { #title-board { display: none; } }
       #rotate { display: none; font-size: 9px; color: var(--paper); margin: 0; }
       @media (orientation: portrait) { body.touch #rotate { display: block; } }
 
@@ -149,9 +183,15 @@
       .who { margin-top: 8px; color: var(--pink); }
 
       #pause h2, #over h2 { margin: 0; font-size: clamp(26px, 5.5vw, 44px); color: var(--pink); text-shadow: 3px 3px 0 var(--ink), -3px -3px 0 var(--ink), 3px -3px 0 var(--ink), -3px 3px 0 var(--ink), 0 6px 0 var(--ink); font-weight: 400; }
-      .result { display: grid; gap: 6px; min-width: min(340px, 100%); font-size: 11px; }
-      #final { font-size: 32px; color: #fff; }
-      #final-best.record { color: #7dff9a; animation: pulse 0.5s ease-in-out infinite alternate; }
+      .result { display: grid; gap: 6px; width: min(380px, 100%); font-size: 11px; }
+      .score-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 2px 4px; }
+      #final { font-size: 40px; line-height: 1; color: #fff; text-shadow: 3px 3px 0 var(--ink); }
+      #best-box { text-align: right; font-size: 9px; color: #ffe9f2; }
+      #best-box b { display: block; font-weight: 400; font-size: 20px; color: var(--gold); text-shadow: 2px 2px 0 var(--ink); }
+      #best-box.record { color: #7dff9a; animation: pulse 0.5s ease-in-out infinite alternate; }
+      .score-top.solo { justify-content: center; }
+      #over-sub, #over-stats { font-size: 10px; color: #ffe9f2; }
+      #over-board-wrap { display: grid; gap: 4px; margin-top: 6px; }
       @keyframes pulse { to { transform: scale(1.08); } }
       #pause .panel { font-size: 10px; line-height: 1.8; text-align: left; max-width: 580px; }
       #pause .hint { text-align: left; margin-bottom: 6px; }
@@ -204,6 +244,11 @@
         .k { width: 18px; height: 18px; font-size: 9px; border-radius: 5px; }
         #pause .panel { font-size: 9px; line-height: 1.5; }
         #pause h2, #over h2 { font-size: 24px; }
+        #final { font-size: 30px; }
+        .pod.p1 .blk { height: 44px; }
+        .pod.p2 .blk { height: 32px; }
+        .pod.p3 .blk { height: 22px; }
+        .pod .blk { font-size: 16px; }
       }
     </style>
   </head>
@@ -227,11 +272,12 @@
           <input id="nick-input" maxlength="16" placeholder="il tuo nick (facoltativo)" enterkeyhint="done" spellcheck="false" aria-label="Nick" />
         </form>
         <p class="hint" id="keys-hint"></p>
-        <p class="note">Il nick lo vede solo Davide, la classifica pubblica è anonima.</p>
+        <p class="note">Il nick compare in classifica.</p>
         <p id="rotate">Gira il telefono: in orizzontale si vede più grande.</p>
       </div>
       <div id="title-board" class="panel">
         <div class="board-head">CLASSIFICA ASSEDIO</div>
+        <div id="podium-title" class="podium"></div>
         <ol id="board-title" class="board"></ol>
       </div>
     </div>
@@ -258,14 +304,17 @@
     <div id="over" class="screen" hidden>
       <h2 id="over-title">K.O.</h2>
       <div class="panel result">
+        <div id="score-top" class="score-top">
+          <div id="final">0</div>
+          <div id="best-box"><span id="best-label">RECORD</span><b id="final-best">0</b></div>
+        </div>
         <div id="over-sub">&nbsp;</div>
-        <div id="final">0</div>
-        <div id="final-best">Record 0</div>
         <div id="over-stats">&nbsp;</div>
-        <div id="rank">&nbsp;</div>
         <div id="over-board-wrap">
-          <div class="board-head">CLASSIFICA</div>
+          <div class="board-head">CLASSIFICA ASSEDIO</div>
+          <div id="podium-over" class="podium"></div>
           <ol id="board-over" class="board"></ol>
+          <div id="next-over" class="next"></div>
         </div>
       </div>
       <div class="row">
